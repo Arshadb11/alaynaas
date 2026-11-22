@@ -13668,3 +13668,32 @@ html[dir=rtl] .pd-ask-box .pd-kicker, html[dir=rtl] .pd-ask-btn { letter-spacing
 @media (max-width: 900px) {
   .pd-ask-btn { width: 100%; justify-content: center }
 }
+
+/* Sold-out sizes (e.g. 100ml out while the 10ml is in stock): visible, but not selectable */
+.pd-sizes button.sold,
+.pd-sizes button:disabled,
+.sizes button:disabled,
+.sh-v-btn:disabled,
+.fps-var-pill:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px
+}
+
+.pd-sizes button.sold:hover,
+.sizes button:disabled:hover,
+.sh-v-btn:disabled:hover,
+.fps-var-pill:disabled:hover {
+  border-color: var(--pd-line, currentColor);
+  background: 0 0
+}
+
+.pd-sizes button.sold em {
+  text-decoration: none
+}
+
+.pd-add:disabled {
+  opacity: .5;
+  cursor: not-allowed
+}

@@ -11,6 +11,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from './Providers';
 import { Reveal, Headline, Lines } from './Reveal';
+import { firstOpenIndex, variantOpen, soldOutText } from '@/lib/variants';
 
 const TXT = {
   en: {
@@ -334,7 +335,7 @@ function PerfumeSliderCard({ product, isAr, L, money, addItem, fromText, addText
     ? product.variants
     : [{ key: '100ml', label: '100ml', price: product.price }];
 
-  const [selectedVariant, setSelectedVariant] = useState(variants[0]);
+  const [selectedVariant, setSelectedVariant] = useState(variants[firstOpenIndex(variants)]);
   const [justAdded, setJustAdded] = useState(false);
 
   const price = selectedVariant ? selectedVariant.price : product.price;
@@ -400,6 +401,8 @@ function PerfumeSliderCard({ product, isAr, L, money, addItem, fromText, addText
                     key={v.key}
                     type="button"
                     className={`fps-var-pill ${isActive ? 'active' : ''}`}
+                    disabled={!variantOpen(v)}
+                    title={variantOpen(v) ? undefined : soldOutText(isAr)}
                     onClick={() => setSelectedVariant(v)}
                   >
                     <span className="fps-var-label">{v.label}</span>

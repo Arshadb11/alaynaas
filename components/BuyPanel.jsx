@@ -3,10 +3,12 @@ import Link from '@/components/Link';
 import { useApp } from './Providers';
 import { Headline } from './Reveal';
 import { Icon } from './Chrome';
+import { variantOpen, soldOutText } from '@/lib/variants';
 
 /* Everything needed to buy, placed beside the gallery at the top of a product page */
 export default function BuyPanel({ product, label, vi, setVi, qty, setQty, price, variant, buyable = true, buyRef }) {
-  const { t, L, money, addItem } = useApp();
+  const { t, L, lang, money, addItem } = useApp();
+  const isAr = lang === 'ar';
   return (
     <div className="fhero-copy buy">
       <p className="label">{label}</p>
@@ -27,7 +29,7 @@ export default function BuyPanel({ product, label, vi, setVi, qty, setQty, price
           {product.variants && (
             <div className="sizes" role="group" aria-label={t.home.sizes}>
               {product.variants.map((v, i) => (
-                <button key={v.key} className={i === vi ? 'on' : ''} onClick={() => setVi(i)}>{v.label} <span>{money(v.price)}</span></button>
+                <button key={v.key} className={i === vi ? 'on' : ''} disabled={!variantOpen(v)} onClick={() => setVi(i)}>{v.label} <span>{variantOpen(v) ? money(v.price) : soldOutText(isAr)}</span></button>
               ))}
             </div>
           )}

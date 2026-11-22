@@ -10,6 +10,7 @@ import { galleryAlts } from '@/lib/alt';
 import { ShopProductCard } from './ShopCatalogView';
 import { getProductReviews } from '@/lib/api';
 import { askHouse, productQa } from '@/lib/productQa';
+import { variantOpen, soldOutText } from '@/lib/variants';
 
 /* ───────── Gallery: thumb rail + framed stage, crossfade, swipe, zoom lightbox ───────── */
 export function PdGallery({ images, alt, alts }) {
@@ -171,8 +172,15 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
                   <div role="group" aria-label={t.home.sizes}>
                     {hasVariants
                       ? product.variants.map((v, i) => (
-                          <button key={v.key} type="button" className={i === vi ? 'on' : ''} onClick={() => setVi(i)}>
-                            {v.label}<em>{money(v.price)}</em>
+                          <button
+                            key={v.key}
+                            type="button"
+                            className={`${i === vi ? 'on' : ''}${variantOpen(v) ? '' : ' sold'}`.trim()}
+                            disabled={!variantOpen(v)}
+                            aria-disabled={!variantOpen(v)}
+                            onClick={() => setVi(i)}
+                          >
+                            {v.label}<em>{variantOpen(v) ? money(v.price) : soldOutText(isAr)}</em>
                           </button>
                         ))
                       : <span className="on">{baseSize}</span>}
@@ -185,8 +193,8 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
                   <span>{qty}</span>
                   <button type="button" onClick={() => setQty(qty + 1)} aria-label="+"><Icon n="plus" size={14} /></button>
                 </div>
-                <button type="button" className="pd-add" onClick={() => addItem(product, qty, variant)}>
-                  {t.product.add} · {money(price * qty)}
+                <button type="button" className="pd-add" disabled={!variantOpen(variant) || product.in_stock === false} onClick={() => addItem(product, qty, variant)}>
+                  {!variantOpen(variant) || product.in_stock === false ? soldOutText(isAr) : `${t.product.add} · ${money(price * qty)}`}
                 </button>
               </div>
               <p className="pd-secure"><Icon n="lock" size={13} /> {t.product.secure}</p>
@@ -672,11 +680,12 @@ export function PdNext({ next }) {
 }
 
 export function PdStickyBar({ show, product, price, qty, variant }) {
-  const { t, money, addItem } = useApp();
+  const { t, lang, money, addItem } = useApp();
+  const sold = !variantOpen(variant) || product.in_stock === false;
   return (
     <div className={`pd-bar ${show ? 'show' : ''}`} aria-hidden={!show}>
       <span><strong>{product.name}</strong><em>{money(price)}</em></span>
-      <button type="button" className="pd-add" tabIndex={show ? 0 : -1} onClick={() => addItem(product, qty, variant)}>{t.product.add}</button>
+      <button type="button" className="pd-add" tabIndex={show ? 0 : -1} disabled={sold} onClick={() => addItem(product, qty, variant)}>{sold ? soldOutText(lang === 'ar') : t.product.add}</button>
     </div>
   );
 }

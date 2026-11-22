@@ -14,6 +14,7 @@ import { PdHero, PdRow, PdIntro, PdNotes, PdAsk, PdVideo, PdFaq, PdComplete, PdR
 import { PdReviews } from './ProductReviews';
 import { ProductJournal } from './JournalViews';
 import { track } from '@/lib/track';
+import { firstOpenIndex } from '@/lib/variants';
 import { Continue, RoomProductView, StoryRooms, Finder } from './HouseViews';
 import { FamilyPanels, StorySplit } from './HomeSections';
 import { QuoteBand } from './ProductSections';
@@ -155,7 +156,8 @@ function EdpView({ product, next, products = [], journal = [] }) {
   const { t, L, lang } = useApp();
   useTone('dark');
   const [qty, setQty] = useState(1);
-  const [vi, setVi] = useState(0);
+  // Open on the first size in stock (e.g. 10ml while the 100ml is sold out)
+  const [vi, setVi] = useState(() => firstOpenIndex(product?.variants));
   const variant = product?.variants?.[vi];
   const price = variant ? variant.price : product?.price;
   const { showBar, heroRef, ctaRef } = useStickyBar(product);

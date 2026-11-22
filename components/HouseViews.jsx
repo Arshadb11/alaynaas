@@ -11,6 +11,7 @@ import { useApp, useTone } from './Providers';
 import { Reveal, Headline, Lines, Parallax } from './Reveal';
 import { Icon } from './Chrome';
 import { catBySlug, intensityOf, characterOf, journal } from '@/lib/data';
+import { firstOpenIndex } from '@/lib/variants';
 
 const Arrow = () => <span className="arr"><Icon n="arrow" size={18} /></span>;
 const wstyle = (c) => {
@@ -658,7 +659,7 @@ export function RoomProductView({ product, products }) {
   const niche = c?.slug === NICHE;
   useTone('dark');
   const [qty, setQty] = useState(1);
-  const [vi, setVi] = useState(0);
+  const [vi, setVi] = useState(() => firstOpenIndex(product.variants));
   const variant = product.variants?.[vi];
   const price = variant ? variant.price : product.price;
   const buyable = price != null && product.availability !== 'soon';

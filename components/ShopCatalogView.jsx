@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
+import { firstOpenIndex, variantOpen, soldOutText } from '@/lib/variants';
 
 /* ─────────────────────────────────────────────────────────────
    Aroma / Olfactory Families Master List
@@ -72,7 +73,7 @@ export function ShopProductCard({ product }) {
   const isAr = lang === 'ar';
 
   const variants = Array.isArray(product.variants) && product.variants.length > 0 ? product.variants : null;
-  const [selectedVariant, setSelectedVariant] = useState(variants ? variants[0] : null);
+  const [selectedVariant, setSelectedVariant] = useState(variants ? variants[firstOpenIndex(variants)] : null);
 
   // Dual Image URLs for interactive hover flip
   const primaryImg =
@@ -168,6 +169,8 @@ export function ShopProductCard({ product }) {
                   key={v.key}
                   type="button"
                   className={`sh-v-btn ${active ? 'active' : ''}`}
+                  disabled={!variantOpen(v)}
+                  title={variantOpen(v) ? undefined : soldOutText(isAr)}
                   onClick={(e) => {
                     e.preventDefault();
                     setSelectedVariant(v);

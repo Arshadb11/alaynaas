@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { dict, SHIPPING_FEE, SHIPPING_FREE_OVER } from '@/lib/i18n';
 import { track } from '@/lib/track';
+import { pickVariant } from '@/lib/variants';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -59,7 +60,9 @@ export default function Providers({ initialLang, settings = {}, children }) {
   const shippingFreeOver = Number(settings?.shipping_free_over ?? SHIPPING_FREE_OVER);
 
   // addItem(product, qty, variant?) - a variant ({ key, label, price }) is one purchasable size; each size is its own cart line.
-  const addItem = (product, qty = 1, variant) => {
+  const addItem = (product, qty = 1, wanted) => {
+    // Quick "Add" buttons pass the first size; when it is sold out, take the size that is in stock
+    const variant = pickVariant(product, wanted);
     const id = variant ? `${product.id}-${variant.key}` : product.id;
     const price = variant ? variant.price : product.price;
     const size = variant ? variant.label : product.size;
@@ -76,7 +79,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
     setItems((prev) => {
       const next = [...prev];
       for (const product of products) {
-        const variant = product.variants?.[0];
+        const variant = pickVariant(product, product.variants?.[0]);
         const id = variant ? `${product.id}-${variant.key}` : product.id;
         if (next.some((i) => i.id === id)) continue;
         next.push({ id, productId: product.id, slug: product.slug, qty: 1, price: variant ? variant.price : product.price, name: product.name, image: product.image, size: variant ? variant.label : product.size, variant: variant?.key });
