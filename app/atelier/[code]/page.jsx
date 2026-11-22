@@ -10,7 +10,7 @@ export async function generateMetadata({ params }) {
   if (!c) return { robots: { index: false } };
   const name = ar ? c.formula.name.ar : c.formula.name.en;
   const meta = await buildMeta({
-    title: ar ? `${name}: طقس التاج` : `${name}: a Crown Ritual`,
+    title: ar ? `${name}: عطوري من الأتيليه` : `${name}: my Atelier scents`,
     description: ar ? (c.story || c.formula.story).ar : (c.story || c.formula.story).en,
     path: `/atelier/${c.code}`,
   });
