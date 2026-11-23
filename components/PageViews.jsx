@@ -81,18 +81,20 @@ export function CartView() {
         <div className="ck-lines">
           {items.map((i) => (
             <div className="ck-line" key={i.id}>
-              <Link href={`/fragrance/${i.slug}`} className="ck-img"><Image src={i.image} alt={L(i.name)} fill sizes="120px" /></Link>
+              <Link href={i.href || `/fragrance/${i.slug}`} className="ck-img"><Image src={i.image} alt={L(i.name)} fill sizes="120px" /></Link>
               <div className="ck-info">
-                <Link href={`/fragrance/${i.slug}`} className="ck-name">{L(i.name)}</Link>
-                <span className="ck-meta">{i.size} · {money(i.price)}</span>
-                <div className="ck-qty">
-                  <button type="button" onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button>
-                  <span>{i.qty}</span>
-                  <button type="button" onClick={() => setQty(i.id, i.qty + 1)} aria-label="+"><Icon n="plus" size={14} /></button>
-                </div>
+                <Link href={i.href || `/fragrance/${i.slug}`} className="ck-name">{L(i.name)}</Link>
+                <span className="ck-meta">{i.size} · {i.price ? money(i.price) : t.cart.free}</span>
+                {!i.samples && (
+                  <div className="ck-qty">
+                    <button type="button" onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button>
+                    <span>{i.qty}</span>
+                    <button type="button" onClick={() => setQty(i.id, i.qty + 1)} aria-label="+"><Icon n="plus" size={14} /></button>
+                  </div>
+                )}
               </div>
               <div className="ck-end">
-                <strong>{money(i.price * i.qty)}</strong>
+                <strong>{i.price ? money(i.price * i.qty) : t.cart.free}</strong>
                 <button type="button" className="ck-rm" onClick={() => removeItem(i.id)}>{t.cart.remove}</button>
               </div>
             </div>
@@ -185,13 +187,15 @@ export function CheckoutView() {
         customer: { name: f.name, email: f.email, phone: `+971${f.phone.replace(/\D/g, '').slice(-9)}` },
         address: { emirate: EMIRATES_EN[f.emirate], line: f.address },
         notes: f.notes, payment: f.payment, currency: 'AED',
-        items: items.map((i) => ({
+        items: items.filter((i) => !i.samples).map((i) => ({
           id: Number(i.productId || parseInt(i.id, 10)),
           qty: i.qty,
           price: i.price,
           variant: i.variant || null,
           name: i.name,
         })),
+        // Free Atelier samples: the server rebuilds the six lines from the result code
+        atelier_samples: items.find((i) => i.samples)?.samples || undefined,
         totals,
       });
       track('purchase', { transaction_id: order.order_number || order.id, value: totals.total, items });
@@ -210,7 +214,7 @@ export function CheckoutView() {
         {items.map((i) => (
           <div className="ck-ms" key={i.id}>
             <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
-            <span>{L(i.name)}</span><span>{money(i.price * i.qty)}</span>
+            <span>{L(i.name)}</span><span>{i.price ? money(i.price * i.qty) : t.cart.free}</span>
           </div>
         ))}
       </div>
@@ -288,7 +292,7 @@ function AccountDash({ user, setUser, logout }) {
 
   useEffect(() => { getMyOrders().then(setOrders).catch(() => {}); setAddrs(readJson('aly_addresses', [])); }, []);
 
-  const reorder = (o) => (o.cart || []).forEach((i) => addItem(
+  const reorder = (o) => (o.cart || []).filter((i) => !i.samples).forEach((i) => addItem(
     { id: i.productId, slug: i.slug, name: i.name, price: i.price, image: i.image, size: i.size },
     i.qty,
     i.variant ? { key: i.variant, label: i.size, price: i.price } : undefined

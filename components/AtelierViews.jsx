@@ -7,12 +7,15 @@ import { composeAtelier, claimAtelier } from '@/lib/api';
 
 /*
  * THE ATELIER: a short scent game for the website and for events.
- * Six quick questions; the API reads the answers and picks four perfume samples and one
- * bakhoor tab or oud ma'attar from the shop. The guest claims the set with name + WhatsApp.
+ * Six quick questions; the API reads the answers and picks six samples, any mix that fits:
+ * 2ml perfume vials, one piece of bakhoor or two pieces of oud ma'attar. The result shows samples,
+ * never full products, and offers two ways on: the free samples (delivery only, through checkout)
+ * or the full size / 10ml of the products behind them.
  * The question keys must match the API engine (server/src/services/atelier.engine.js).
  *
- * Event mode: open /atelier?event=1 once on the stand's tablet. The result then ends with
- * "Next guest", and an idle screen returns to the start by itself.
+ * Event mode: open /atelier?event=1 once on the stand's tablet. The free samples option becomes
+ * "collect at our stand" (name + WhatsApp), the result ends with "Next guest", and an idle
+ * screen returns to the start by itself.
  */
 
 const T = (en, ar) => ({ en, ar });
@@ -136,8 +139,8 @@ export function AtelierComposer() {
 
   const s = STEPS[step];
   const L = isAr
-    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك أربعة عطور تجرّبها، ومعها بخور أو معطّر عود يكمل حضورك. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٤ عينات ولمسة أخيرة'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عطوري', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عطورك الأربعة…', 'نختار لمستك الأخيرة…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', finish: 'اللمسة الأخيرة', mystery: '؟' }
-    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick four perfumes for you to try, plus a bakhoor or oud ma’attar to finish the look. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '4 samples + a finishing touch'], back: 'Back', next: 'Next', reveal: 'Reveal my scents', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your four perfumes…', 'Choosing your finishing touch…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', finish: 'The finish', mystery: '?' };
+    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك ست عينات تشبهك: قوارير عطر بحجم 2 مل، أو بخور، أو معطّر عود. العينات مجانية، وتدفع رسوم التوصيل فقط. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٦ عينات مجانية'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عيناتي', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عيناتك الست…', 'نجهّز القوارير…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', mystery: '؟' }
+    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick six samples that suit you: 2ml perfume vials, bakhoor or oud ma’attar. The samples are free, you only pay delivery. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '6 free samples'], back: 'Back', next: 'Next', reveal: 'Reveal my samples', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your six samples…', 'Filling the vials…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', mystery: '?' };
 
   const enabled = settings.atelier_enabled !== false;
 
@@ -184,7 +187,7 @@ export function AtelierComposer() {
   if (busy) {
     return (
       <div className="atl atl-busy" aria-live="polite">
-        <div className="atl-shuffle" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i }} />)}</div>
+        <div className="atl-shuffle" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ '--i': i }} />)}</div>
         <p className="atl-kicker">{L.kicker}</p>
         <p className="atl-phase">{L.phases[phase]}</p>
       </div>
@@ -203,8 +206,7 @@ export function AtelierComposer() {
         </div>
         <div className="atl-intro-art" aria-hidden="true">
           <div className="atl-fan">
-            {[1, 2, 3, 4].map((n) => <span key={n} className="atl-fan-card" style={{ '--n': n }}><em>{L.sample}</em><b>{L.mystery}</b></span>)}
-            <span className="atl-fan-card is-finish" style={{ '--n': 5 }}><em>{L.finish}</em><b>{L.mystery}</b></span>
+            {[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="atl-fan-card" style={{ '--n': n }}><em>{L.sample}</em><b>{L.mystery}</b></span>)}
           </div>
         </div>
       </div>
@@ -298,65 +300,87 @@ async function storyImage({ name, code, lines, isAr }) {
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
 
-/* ───────────── One card of the set: face down, then turned over ───────────── */
-function SetCard({ item, index, kind, open, onOpen, isAr, money, onAdd, labels }) {
+/* ───────────── One sample: face down, then turned over (a sample, never a full product) ───────────── */
+const VIAL_IMG = '/images/atelier/vial-2ml.jpg';
+
+function SampleCard({ item, index, open, onOpen, isAr, labels }) {
   const p = item.product;
   const name = isAr ? p.name_ar || p.name : p.name;
   const pk = (o) => (o ? (isAr ? o.ar : o.en) : '');
-  const finish = kind === 'finish';
-  const ten = (p.variants || []).find((v) => v.key === '10ml' && v.in_stock !== false);
-  const buyVariant = finish ? (p.variants || [])[0] : ten;
-  const price = buyVariant ? buyVariant.price : p.price;
+  const vial = (item.kind || 'vial') === 'vial';
+  const img = vial ? VIAL_IMG : p.image || VIAL_IMG;
+  const no = String(index + 1).padStart(2, '0');
   return (
-    <li className={`atl-flip${open ? ' is-open' : ''}${finish ? ' is-finish' : ''}`} style={{ '--d': index }}>
-      <button type="button" className="atl-flip-in" onClick={onOpen} aria-expanded={open} aria-label={open ? name : `${finish ? labels.finish : `${labels.sample} ${index + 1}`}: ${labels.tap}`} disabled={open}>
+    <li className={`atl-flip${open ? ' is-open' : ''} is-${item.kind || 'vial'}`} style={{ '--d': index }}>
+      <button type="button" className="atl-flip-in" onClick={onOpen} aria-expanded={open} aria-label={open ? `${name}, ${pk(item.format)}` : `${labels.sample} ${no}: ${labels.tap}`} disabled={open}>
         <span className="atl-flip-back" aria-hidden="true">
-          <em>{finish ? labels.finish : `${labels.sample} ${String(index + 1).padStart(2, '0')}`}</em>
+          <em>{labels.sample} {no}</em>
           <svg viewBox="0 0 40 24"><path d="M3 21 L6 6 L14 13 L20 2 L26 13 L34 6 L37 21 Z" /></svg>
           <b>{labels.tap}</b>
         </span>
         <span className="atl-flip-front">
-          <span className="atl-flip-img">
-            {p.image ? <img src={p.image} alt="" loading="lazy" /> : <span className="atl-flip-noimg">{name.slice(0, 1)}</span>}
-            {!finish && item.match ? <i dir="ltr">{item.match}%</i> : null}
+          <span className={`atl-flip-img${vial ? ' is-vial' : ''}`}>
+            <img src={img} alt="" loading="lazy" />
+            {vial && <span className="atl-vial-label" aria-hidden="true">{name}</span>}
+            {item.match ? <i dir="ltr">{item.match}%</i> : null}
           </span>
-          <span className="atl-flip-k">{finish ? pk(item.title) : `${labels.sample} ${String(index + 1).padStart(2, '0')}`}</span>
+          <span className="atl-flip-k">{pk(item.format)}</span>
           <strong>{name}</strong>
-          {pk(p.line) && <span className="atl-flip-line">{pk(p.line)}</span>}
-          <span className="atl-flip-why">{finish ? pk(item.how) : pk(item.why)}</span>
+          <span className="atl-flip-why">{pk(item.why)}</span>
         </span>
       </button>
-      {open && (
-        <div className="atl-flip-foot">
-          <Link href={`/fragrance/${p.slug}`} className="tlink">{labels.view}</Link>
-          {price != null && (
-            <button type="button" className="pc-add" onClick={() => onAdd(p, buyVariant)}>
-              {buyVariant?.key === '10ml' ? labels.add10 : labels.add} · {money(price)}
-            </button>
-          )}
-        </div>
-      )}
     </li>
   );
 }
 
-/* ───────────── Result: the set, the reveal and the claim ───────────── */
+/* Full size or 10ml of the products behind the samples: sizes only, as a compact list */
+function FullSizes({ samples, isAr, money, addItem }) {
+  const pname = (p) => (isAr ? p.name_ar || p.name : p.name);
+  const seen = new Set();
+  const products = samples.map((s) => s.product).filter((p) => p && !seen.has(p.id) && seen.add(p.id));
+  return (
+    <ul className="atl-sizes">
+      {products.map((p) => {
+        const sizes = (p.variants || []).length ? p.variants : (p.price ? [{ key: p.size || 'std', label: p.size || '', price: p.price }] : []);
+        return (
+          <li key={p.id}>
+            <Link href={`/fragrance/${p.slug}`} className="atl-sizes-name">{pname(p)}</Link>
+            <span className="atl-sizes-opts">
+              {sizes.length ? sizes.map((v) => {
+                const sold = v.in_stock === false;
+                return (
+                  <button key={v.key} type="button" className="atl-size" disabled={sold}
+                    onClick={() => addItem({ ...p, name: pname(p) }, 1, (p.variants || []).length ? v : undefined)}>
+                    {v.label ? <b dir="ltr">{v.label}</b> : null}
+                    <span>{sold ? (isAr ? 'نفدت الكمية' : 'Sold out') : money(v.price)}</span>
+                  </button>
+                );
+              }) : <Link href={`/fragrance/${p.slug}`} className="tlink">{isAr ? 'التفاصيل' : 'Details'}</Link>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* ───────────── Result: six samples, then free samples (pay delivery) or full sizes ───────────── */
 export function AtelierResult({ creation }) {
-  const { lang, settings = {}, money, addItem } = useApp();
+  const { lang, settings = {}, money, addItem, addSamples, items } = useApp();
   const isAr = lang === 'ar';
   const router = useRouter();
   const event = useEventMode();
   const f = creation.formula;
   const pk = (o) => (o ? (isAr ? o.ar : o.en) : '');
   const samples = creation.samples || [];
-  const finish = creation.finish || null;
-  const cards = [...samples.map((s) => ({ ...s, kind: 'sample' })), ...(finish ? [{ ...finish, kind: 'finish' }] : [])];
-  const claimText = isAr ? settings.atelier_gift_ar : settings.atelier_gift_en;
+  const offer = isAr ? settings.atelier_gift_ar : settings.atelier_gift_en;
+  const delivery = Number(settings.shipping_fee);
   const [deep, light] = TONES[f.tone] || TONES.amber;
 
   const [mine, setMine] = useState(false);
   const [opened, setOpened] = useState(() => new Set());
-  const [claimed, setClaimed] = useState(Boolean(creation.reserved));
+  const [showSizes, setShowSizes] = useState(false);
+  const [claimed, setClaimed] = useState(Boolean(creation.reserved) && !creation.samples_ordered);
   const [form, setForm] = useState({ name: '', phone: '', website: '' });
   const [sending, setSending] = useState(false);
   const [claimErr, setClaimErr] = useState('');
@@ -369,12 +393,12 @@ export function AtelierResult({ creation }) {
     try { own = Boolean(sessionStorage.getItem(`atelier:${creation.code}`)); } catch { /* ignore */ }
     setMine(own);
     // The guest who just played sees the cards turn one by one; a shared link opens with them face up
-    if (!own) { setOpened(new Set(cards.map((_, i) => i))); return undefined; }
-    const timers = cards.map((_, i) => setTimeout(() => setOpened((o) => new Set(o).add(i)), 900 + i * 650));
+    if (!own) { setOpened(new Set(samples.map((_, i) => i))); return undefined; }
+    const timers = samples.map((_, i) => setTimeout(() => setOpened((o) => new Set(o).add(i)), 900 + i * 550));
     return () => timers.forEach(clearTimeout);
   }, [creation.code]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const allOpen = opened.size >= cards.length;
+  const allOpen = opened.size >= samples.length;
   const nextGuest = useCallback(() => {
     try { sessionStorage.removeItem(`atelier:${creation.code}`); } catch { /* ignore */ }
     router.push(`${isAr ? '/ar' : ''}/atelier`);
@@ -382,11 +406,16 @@ export function AtelierResult({ creation }) {
   useIdle(event && allOpen, IDLE_MS, nextGuest);
 
   const L = isAr
-    ? { kicker: 'عطورك من الأتيليه', yours: 'عيناتك الأربع', sample: 'عينة', finish: 'اللمسة الأخيرة', tap: 'اضغط لتكشف', view: 'التفاصيل', add: 'أضف إلى السلة', add10: 'أضف 10 مل', character: 'الطابع', claimH: 'احصل على عيناتك', name: 'الاسم', phone: 'رقم واتساب', claim: 'احصل على عيناتي', sending: 'جارٍ الإرسال…', claimErr: 'تعذّر الإرسال، تحقق من الاسم والرقم وحاول مرة أخرى.', doneH: 'تم! عيناتك محجوزة', doneEvent: 'أرِ هذه الشاشة لفريقنا وسيسلّمك عيناتك الآن.', doneOnline: 'سنراسلك على واتساب قريبًا لترتيب عيناتك.', code: 'رمزك', next: 'الضيف التالي', share: 'شارك الرابط', copied: 'تم نسخ الرابط', story: 'احفظ صورة للقصص', saving: 'جارٍ التحضير…', again: 'العب مرة أخرى', own: 'العب لعبة العطور', empty: 'نجهّز مجموعتك قريبًا. اكتشف مجموعتنا في الأثناء.', shop: 'تسوّق المجموعة' }
-    : { kicker: 'Your Atelier scents', yours: 'Your four samples', sample: 'Sample', finish: 'The finish', tap: 'Tap to reveal', view: 'Details', add: 'Add to bag', add10: 'Add 10ml', character: 'Character', claimH: 'Claim your samples', name: 'Name', phone: 'WhatsApp number', claim: 'Claim my samples', sending: 'Sending…', claimErr: 'Could not send. Check your name and number and try again.', doneH: 'Done! Your samples are reserved', doneEvent: 'Show this screen to our team and they will hand you your samples now.', doneOnline: 'We will message you on WhatsApp soon to arrange your samples.', code: 'Your code', next: 'Next guest', share: 'Share link', copied: 'Link copied', story: 'Save image for Stories', saving: 'Preparing…', again: 'Play again', own: 'Play the scent game', empty: 'Your set is being prepared. Meanwhile, discover the collection.', shop: 'Shop the collection' };
+    ? { kicker: 'عيناتك من الأتيليه', yours: 'عيناتك الست', sample: 'عينة', tap: 'اضغط لتكشف', character: 'الطابع', choose: 'كيف تريد عطورك؟', freeK: 'عينات مجانية', freeH: 'جرّبها في البيت', freeP: 'العينات الست مجانية بالكامل، وتدفع رسوم التوصيل فقط.', delivery: 'التوصيل', freeBtn: 'احصل على عيناتي المجانية', inBag: 'عيناتك في السلة: أكمل الطلب', ordered: 'تم طلب عينات هذه النتيجة. العب مرة أخرى لمجموعة جديدة.', fullK: 'الحجم الكامل أو 10 مل', fullH: 'وقعت في حب أحدها؟', fullP: 'اطلب العطر الذي أحببته بحجمه الكامل أو بحجم 10 مل.', fullBtn: 'اختر الأحجام', hide: 'إخفاء الأحجام', standK: 'في جناحنا', standH: 'استلم عيناتك الآن', standP: 'اترك اسمك ورقم واتساب، وسيسلّمك فريقنا العينات الست فورًا.', name: 'الاسم', phone: 'رقم واتساب', claim: 'استلم عيناتي', sending: 'جارٍ الإرسال…', claimErr: 'تعذّر الإرسال، تحقق من الاسم والرقم وحاول مرة أخرى.', doneH: 'تم! عيناتك محجوزة', doneP: 'أرِ هذه الشاشة لفريقنا وسيسلّمك عيناتك الآن.', code: 'رمزك', next: 'الضيف التالي', share: 'شارك الرابط', copied: 'تم نسخ الرابط', story: 'احفظ صورة للقصص', saving: 'جارٍ التحضير…', again: 'العب مرة أخرى', own: 'العب لعبة العطور', empty: 'نجهّز مجموعتك قريبًا. اكتشف مجموعتنا في الأثناء.', shop: 'تسوّق المجموعة', setName: 'عينات الأتيليه', setSize: '٦ عينات مجانية' }
+    : { kicker: 'Your Atelier samples', yours: 'Your six samples', sample: 'Sample', tap: 'Tap to reveal', character: 'Character', choose: 'How would you like them?', freeK: 'Free samples', freeH: 'Try them at home', freeP: 'All six samples are completely free. You only pay for delivery.', delivery: 'Delivery', freeBtn: 'Get my free samples', inBag: 'Your samples are in your bag: check out', ordered: 'The samples of this result were already ordered. Play again for a new set.', fullK: 'Full size or 10ml', fullH: 'Already in love with one?', fullP: 'Order the perfume you loved in its full size or a 10ml travel size.', fullBtn: 'Choose sizes', hide: 'Hide sizes', standK: 'At our stand', standH: 'Collect your samples now', standP: 'Leave your name and WhatsApp and our team hands you all six samples right away.', name: 'Name', phone: 'WhatsApp number', claim: 'Collect my samples', sending: 'Sending…', claimErr: 'Could not send. Check your name and number and try again.', doneH: 'Done! Your samples are reserved', doneP: 'Show this screen to our team and they will hand you your samples now.', code: 'Your code', next: 'Next guest', share: 'Share link', copied: 'Link copied', story: 'Save image for Stories', saving: 'Preparing…', again: 'Play again', own: 'Play the scent game', empty: 'Your set is being prepared. Meanwhile, discover the collection.', shop: 'Shop the collection', setName: 'Atelier samples', setSize: '6 free samples' };
 
   const pname = (p) => (isAr ? p.name_ar || p.name : p.name);
-  const onAdd = (p, variant) => addItem({ ...p, name: pname(p) }, 1, variant);
+  const kitInBag = items.some((i) => i.samples === creation.code);
+
+  function getFreeSamples() {
+    if (!kitInBag) addSamples({ code: creation.code, name: `${L.setName} · ${pk(f.name)}`, size: L.setSize });
+    router.push(`${isAr ? '/ar' : ''}/checkout`);
+  }
 
   async function claim(e) {
     e.preventDefault();
@@ -406,7 +435,7 @@ export function AtelierResult({ creation }) {
     const url = window.location.href;
     const title = pk(f.name);
     try {
-      if (navigator.share) { await navigator.share({ title, text: isAr ? `هذه عطوري من لعبة الأتيليه في عاليناء: «${title}»` : `My scents from the ALAYNAA'S Atelier game: "${title}"`, url }); return; }
+      if (navigator.share) { await navigator.share({ title, text: isAr ? `هذه عيناتي من لعبة الأتيليه في عاليناء: «${title}»` : `My samples from the ALAYNAA'S Atelier game: "${title}"`, url }); return; }
       await navigator.clipboard.writeText(url);
       setCopied(true); setTimeout(() => setCopied(false), 1800);
     } catch { /* cancelled */ }
@@ -415,7 +444,7 @@ export function AtelierResult({ creation }) {
   async function saveStory() {
     setSaving(true);
     try {
-      const lines = cards.map((c, i) => ({ k: c.kind === 'finish' ? L.finish : `${L.sample} ${String(i + 1).padStart(2, '0')}`, v: pname(c.product) }));
+      const lines = samples.map((s) => ({ k: pk(s.format), v: pname(s.product) }));
       const blob = await storyImage({ name: pk(f.name), code: creation.code, lines, isAr });
       const file = new File([blob], `atelier-${creation.code}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: pk(f.name) }); return; }
@@ -424,6 +453,32 @@ export function AtelierResult({ creation }) {
       setTimeout(() => URL.revokeObjectURL(link.href), 4000);
     } catch { /* cancelled */ } finally { setSaving(false); }
   }
+
+  const standOption = claimed ? (
+    <div className="atl-claimed">
+      <svg className="atl-claimed-mark" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 L6 6 L14 13 L20 2 L26 13 L34 6 L37 21 Z" /></svg>
+      <h2>{L.doneH}</h2>
+      <p>{L.doneP}</p>
+      <p className="atl-claimed-code"><span>{L.code}</span><b dir="ltr">{creation.code}</b></p>
+      <ol className="atl-claimed-list">
+        {samples.map((s, i) => <li key={`${s.product.id}-${i}`}><span>{pk(s.format)}</span><b>{pname(s.product)}</b></li>)}
+      </ol>
+      <button type="button" className="btn btn-fill atl-next" onClick={nextGuest}>{L.next}</button>
+    </div>
+  ) : (
+    <form className="atl-claim-form" onSubmit={claim}>
+      <p className="atl-opt-k">{L.standK}</p>
+      <h2>{L.standH}</h2>
+      <p className="atl-claim-sub">{L.standP}</p>
+      <div className="atl-claim-row">
+        <label><span>{L.name}</span><input className="inp" required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))} /></label>
+        <label><span>{L.phone}</span><input className="inp" required type="tel" inputMode="tel" dir="ltr" pattern="[+0-9 ()\-]{7,20}" placeholder="+971 50 000 0000" autoComplete="tel" value={form.phone} onChange={(e) => setForm((v) => ({ ...v, phone: e.target.value }))} /></label>
+        <input className="atl-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setForm((v) => ({ ...v, website: e.target.value }))} />
+      </div>
+      {claimErr && <p className="ct-err">{claimErr}</p>}
+      <button type="submit" className="btn btn-fill btn-block" disabled={sending}>{sending ? L.sending : L.claim}</button>
+    </form>
+  );
 
   return (
     <div className={`atl atl-res atl-game${event ? ' is-event' : ''}`} style={{ '--t1': deep, '--t2': light }}>
@@ -435,58 +490,48 @@ export function AtelierResult({ creation }) {
         {f.accords?.length > 0 && <p className="atl-char"><span>{L.character}</span>{f.accords.slice(0, 3).map((x) => pk(x)).join(' · ')}</p>}
       </section>
 
-      {cards.length === 0 ? (
+      {samples.length === 0 ? (
         <section className="atl-done"><p>{L.empty}</p><Link href="/shop" className="btn btn-fill">{L.shop}</Link></section>
       ) : (
-        <section className="atl-set" aria-label={L.yours}>
-          <ol className="atl-set-grid">
-            {cards.map((c, i) => (
-              <SetCard
-                key={`${c.kind}-${c.product.id}`}
-                item={c}
-                index={c.kind === 'finish' ? samples.length : i}
-                kind={c.kind}
-                open={opened.has(i)}
-                onOpen={() => setOpened((o) => new Set(o).add(i))}
-                isAr={isAr}
-                money={money}
-                onAdd={onAdd}
-                labels={L}
-              />
-            ))}
-          </ol>
-        </section>
-      )}
+        <>
+          <section className="atl-set" aria-label={L.yours}>
+            <ol className="atl-set-grid">
+              {samples.map((s, i) => (
+                <SampleCard key={`${s.product.id}-${i}`} item={s} index={i} open={opened.has(i)}
+                  onOpen={() => setOpened((o) => new Set(o).add(i))} isAr={isAr} labels={L} />
+              ))}
+            </ol>
+          </section>
 
-      {cards.length > 0 && (
-        <section className={`atl-claim${allOpen ? ' is-ready' : ''}`} ref={claimRef} aria-live="polite">
-          {claimed ? (
-            <div className="atl-claimed">
-              <svg className="atl-claimed-mark" viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 L6 6 L14 13 L20 2 L26 13 L34 6 L37 21 Z" /></svg>
-              <h2>{L.doneH}</h2>
-              <p>{event ? L.doneEvent : L.doneOnline}</p>
-              <p className="atl-claimed-code"><span>{L.code}</span><b dir="ltr">{creation.code}</b></p>
-              <ol className="atl-claimed-list">
-                {cards.map((c, i) => (
-                  <li key={`${c.kind}-${c.product.id}`}><span>{c.kind === 'finish' ? pk(c.title) : `${L.sample} ${i + 1}`}</span><b>{pname(c.product)}</b></li>
-                ))}
-              </ol>
-              {event && <button type="button" className="btn btn-fill atl-next" onClick={nextGuest}>{L.next}</button>}
-            </div>
-          ) : (
-            <form className="atl-claim-form" onSubmit={claim}>
-              <h2>{L.claimH}</h2>
-              {claimText && <p className="atl-claim-sub">{claimText}</p>}
-              <div className="atl-claim-row">
-                <label><span>{L.name}</span><input className="inp" required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))} /></label>
-                <label><span>{L.phone}</span><input className="inp" required type="tel" inputMode="tel" dir="ltr" pattern="[+0-9 ()\-]{7,20}" placeholder="+971 50 000 0000" autoComplete="tel" value={form.phone} onChange={(e) => setForm((v) => ({ ...v, phone: e.target.value }))} /></label>
-                <input className="atl-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setForm((v) => ({ ...v, website: e.target.value }))} />
+          <section className={`atl-choose${allOpen ? ' is-ready' : ''}`} ref={claimRef} aria-live="polite">
+            <h2 className="atl-choose-h">{L.choose}</h2>
+            <div className="atl-opts">
+              <div className="atl-opt is-free">
+                {event ? standOption : (
+                  <>
+                    <p className="atl-opt-k">{L.freeK}</p>
+                    <h3>{L.freeH}</h3>
+                    <p>{offer || L.freeP}</p>
+                    <p className="atl-opt-price">
+                      <span><b dir="ltr">6 ×</b> {isAr ? 'مجانًا' : 'free'}</span>
+                      {delivery > 0 && <span>{L.delivery} <b>{money(delivery)}</b></span>}
+                    </p>
+                    {creation.samples_ordered
+                      ? <p className="atl-opt-note">{L.ordered}</p>
+                      : <button type="button" className="btn btn-fill btn-block" onClick={getFreeSamples}>{kitInBag ? L.inBag : L.freeBtn}</button>}
+                  </>
+                )}
               </div>
-              {claimErr && <p className="ct-err">{claimErr}</p>}
-              <button type="submit" className="btn btn-fill btn-block" disabled={sending}>{sending ? L.sending : L.claim}</button>
-            </form>
-          )}
-        </section>
+              <div className="atl-opt is-full">
+                <p className="atl-opt-k">{L.fullK}</p>
+                <h3>{L.fullH}</h3>
+                <p>{L.fullP}</p>
+                <button type="button" className="btn btn-block" aria-expanded={showSizes} onClick={() => setShowSizes((v) => !v)}>{showSizes ? L.hide : L.fullBtn}</button>
+                {showSizes && <FullSizes samples={samples} isAr={isAr} money={money} addItem={addItem} />}
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
       <div className="atl-actions atl-set-actions">

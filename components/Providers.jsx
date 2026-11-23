@@ -72,7 +72,18 @@ export default function Providers({ initialLang, settings = {}, children }) {
     });
     setDrawer(true);
   };
-  const setQty = (id, qty) => setItems((p) => (qty < 1 ? p.filter((i) => i.id !== id) : p.map((i) => (i.id === id ? { ...i, qty } : i))));
+  // addSamples({ code, name, size }): the free Atelier sample set of one result (0 AED, delivery only).
+  // One set per bag: the line carries `samples` (the result code) and `href` (its result page).
+  const addSamples = ({ code, name, size }) => {
+    setItems((prev) => [
+      ...prev.filter((i) => !i.samples),
+      { id: `samples-${code}`, samples: code, href: `/atelier/${code}`, qty: 1, price: 0, name, image: '/images/atelier/vial-2ml.jpg', size },
+    ]);
+    track('add_to_cart', { value: 0, items: [{ id: `samples-${code}`, name, price: 0, qty: 1 }] });
+  };
+  const setQty = (id, qty) => setItems((p) => (qty < 1
+    ? p.filter((i) => i.id !== id)
+    : p.map((i) => (i.id === id ? { ...i, qty: i.samples ? 1 : qty } : i))));
   const removeItem = (id) => setItems((p) => p.filter((i) => i.id !== id));
   const clearCart = () => setItems([]);
   const notify = useCallback((msg) => {
@@ -114,7 +125,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
   }
 
   return (
-    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, setQty, removeItem, clearCart, totals, ready, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
+    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, addSamples, setQty, removeItem, clearCart, totals, ready, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
       {children}
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>

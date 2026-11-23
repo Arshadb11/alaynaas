@@ -425,16 +425,18 @@ export function CartDrawer() {
             <div className="empty-state"><h3>{t.cart.empty}</h3><p className="muted">{t.cart.emptySub}</p><Link href="/shop" className="btn" onClick={() => setDrawer(false)}>{t.cart.continue}</Link></div>
           ) : items.map((i) => (
             <div className="mini" key={i.id}>
-              <Link href={`/fragrance/${i.slug}`} className="mini-img"><Image src={i.image} alt="" fill sizes="80px" /></Link>
+              <Link href={i.href || `/fragrance/${i.slug}`} className="mini-img"><Image src={i.image} alt="" fill sizes="80px" /></Link>
               <div className="mini-info">
-                <Link href={`/fragrance/${i.slug}`} className="mini-name">{L(i.name)}</Link>
+                <Link href={i.href || `/fragrance/${i.slug}`} className="mini-name">{L(i.name)}</Link>
                 <span className="label">{i.size}</span>
-                <div className="qty sm">
-                  <button onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button><span>{i.qty}</span>
-                  <button onClick={() => setQty(i.id, i.qty + 1)} aria-label="+"><Icon n="plus" size={14} /></button>
-                </div>
+                {!i.samples && (
+                  <div className="qty sm">
+                    <button onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button><span>{i.qty}</span>
+                    <button onClick={() => setQty(i.id, i.qty + 1)} aria-label="+"><Icon n="plus" size={14} /></button>
+                  </div>
+                )}
               </div>
-              <div className="mini-end"><span>{money(i.price * i.qty)}</span><button className="link" onClick={() => removeItem(i.id)}>{t.cart.remove}</button></div>
+              <div className="mini-end"><span>{i.price ? money(i.price * i.qty) : t.cart.free}</span><button className="link" onClick={() => removeItem(i.id)}>{t.cart.remove}</button></div>
             </div>
           ))}
         </div>
