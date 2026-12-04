@@ -4,30 +4,16 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
-import { createOrder, getMyOrders, login, register, checkCoupon } from '@/lib/api';
+import { createOrder, getMyOrders, login, register } from '@/lib/api';
+import { withCoupon } from '@/lib/coupon';
+import LinePrice from './LinePrice';
 import { track } from '@/lib/track';
 import { policies } from '@/lib/data';
 
 const EMIRATES_EN = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
-/** Bag totals after an applied coupon ({ discount, free_shipping }); the server recalculates them on the order. */
-export function withCoupon(totals, coupon) {
-  if (!coupon) return totals;
-  const discount = Math.min(totals.subtotal, Number(coupon.discount) || 0);
-  const shipping = coupon.free_shipping ? 0 : totals.shipping;
-  return { ...totals, discount, shipping, total: Math.max(0, totals.subtotal - discount + shipping) };
-}
-
-/** How much of an applied coupon falls on one bag line (the API returns it per product and size). */
-function lineDiscount(coupon, item) {
-  if (!coupon?.lines?.length || item.samples) return 0;
-  const id = Number(item.productId || parseInt(item.id, 10));
-  const hit = coupon.lines.find((l) => Number(l.id) === id && (l.variant || null) === (item.variant || null));
-  return Number(hit?.discount) || 0;
-}
-
-function Totals({ children, compact, coupon, couponSlot }) {
-  const { t, lang, money, totals: bag } = useApp();
+function Totals({ children, compact, couponSlot }) {
+  const { t, lang, money, totals: bag, coupon } = useApp();
   const totals = withCoupon(bag, coupon);
   const msg = coupon?.free_shipping ? t.cart.freeDone : totals.freeLeft > 0 ? t.cart.freeLeft.replace('{amt}', money(totals.freeLeft)) : t.cart.freeDone;
   return (
@@ -113,7 +99,7 @@ export function CartView() {
                 )}
               </div>
               <div className="ck-end">
-                <strong>{i.price ? money(i.price * i.qty) : t.cart.free}</strong>
+                <strong><LinePrice item={i} /></strong>
                 <button type="button" className="ck-rm" onClick={() => removeItem(i.id)}>{t.cart.remove}</button>
               </div>
             </div>
@@ -130,7 +116,7 @@ export function CartView() {
 }
 
 export function CheckoutView() {
-  const { t, L, lang, items, totals, clearCart, money } = useApp();
+  const { t, L, lang, items, totals, clearCart, money, coupon, couponErr, setCouponErr, applyCoupon: applyShared, removeCoupon } = useApp();
   const ar = lang === 'ar';
   const [f, setF] = useState({ name: '', email: '', phone: '', emirate: 1, address: '', notes: '', payment: 'cod' });
   const [errs, setErrs] = useState({});
@@ -139,29 +125,21 @@ export function CheckoutView() {
   const [done, setDone] = useState(null);
   const [open, setOpen] = useState(false);
   const [couponInput, setCouponInput] = useState('');
-  const [coupon, setCoupon] = useState(null); // { code, discount, free_shipping, label } from the API
-  const [couponErr, setCouponErr] = useState('');
   const [checking, setChecking] = useState(false);
   const phoneFull = () => (f.phone.replace(/\D/g, '') ? `+971${f.phone.replace(/\D/g, '').slice(-9)}` : '');
   async function applyCoupon(code = couponInput) {
     const c = String(code || '').trim().toUpperCase();
     if (!c) return;
-    setChecking(true); setCouponErr('');
+    setChecking(true);
     try {
-      setCoupon(await checkCoupon(c, items, phoneFull()));
+      await applyShared(c, phoneFull());
       setCouponInput('');
-    } catch (e) {
-      setCoupon(null);
-      setCouponErr(e.message || (ar ? 'رمز القسيمة غير صالح' : 'This coupon code is not valid'));
+    } catch {
       setCouponInput(c);
     } finally {
       setChecking(false);
     }
   }
-  const removeCoupon = () => { setCoupon(null); setCouponErr(''); };
-  // The bag changed: check the applied code again so the totals stay true
-  const bagKey = items.map((i) => `${i.id}:${i.qty}`).join(',');
-  useEffect(() => { if (coupon) applyCoupon(coupon.code); }, [bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem('aly_user') || 'null');
@@ -276,26 +254,15 @@ export function CheckoutView() {
     </div>
   );
   const summary = (
-    <Totals coupon={coupon} couponSlot={couponSlot}>
+    <Totals couponSlot={couponSlot}>
       <div className="ck-mini">
-        {items.map((i) => {
-          const full = i.price * i.qty;
-          const off = Math.min(full, lineDiscount(coupon, i));
-          return (
-            <div className="ck-ms" key={i.id}>
-              <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
-              <span>{L(i.name)}</span>
-              {off > 0 ? (
-                <span className="ck-ms-price">
-                  <s aria-label={ar ? 'السعر الأصلي' : 'Original price'}>{money(full)}</s>
-                  <b>{full - off > 0 ? money(full - off) : t.cart.free}</b>
-                </span>
-              ) : (
-                <span>{i.price ? money(full) : t.cart.free}</span>
-              )}
-            </div>
-          );
-        })}
+        {items.map((i) => (
+          <div className="ck-ms" key={i.id}>
+            <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
+            <span>{L(i.name)}</span>
+            <LinePrice item={i} />
+          </div>
+        ))}
       </div>
     </Totals>
   );

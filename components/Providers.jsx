@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useMemo, u
 import { dict, SHIPPING_FEE, SHIPPING_FREE_OVER } from '@/lib/i18n';
 import { track } from '@/lib/track';
 import { pickVariant } from '@/lib/variants';
+import { checkCoupon } from '@/lib/api';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -92,6 +93,42 @@ export default function Providers({ initialLang, settings = {}, children }) {
     toastTimer.current = setTimeout(() => setToast(''), 2200);
   }, []);
 
+  // Coupon applied at checkout; kept for the visit so the drawer and cart show the same reduced prices.
+  const [coupon, setCoupon] = useState(null); // { code, discount, free_shipping, label, lines } from the API
+  const [couponErr, setCouponErr] = useState('');
+  const couponPhone = useRef('');
+  useEffect(() => {
+    try { const c = JSON.parse(sessionStorage.getItem('aly_coupon') || 'null'); if (c?.code) setCoupon(c); } catch {}
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    try { coupon ? sessionStorage.setItem('aly_coupon', JSON.stringify(coupon)) : sessionStorage.removeItem('aly_coupon'); } catch {}
+  }, [coupon, ready]);
+  const applyCoupon = useCallback(async (code, phone) => {
+    if (phone !== undefined) couponPhone.current = phone;
+    setCouponErr('');
+    try {
+      const c = await checkCoupon(code, itemsRef.current, couponPhone.current);
+      setCoupon(c);
+      return c;
+    } catch (e) {
+      setCoupon(null);
+      setCouponErr(e.message || (lang === 'ar' ? 'رمز القسيمة غير صالح' : 'This coupon code is not valid'));
+      throw e;
+    }
+  }, [lang]);
+  const removeCoupon = useCallback(() => { setCoupon(null); setCouponErr(''); }, []);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  // The bag changed: check the applied code again so every price shown stays true
+  const bagKey = items.map((i) => `${i.id}:${i.qty}`).join(',');
+  const couponCode = coupon?.code;
+  useEffect(() => {
+    if (!ready || !couponCode) return;
+    if (!items.length) { setCoupon(null); return; }
+    applyCoupon(couponCode).catch(() => {});
+  }, [bagKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const totals = useMemo(() => {
     const count = items.reduce((s, i) => s + i.qty, 0);
     const subtotal = items.reduce((s, i) => s + i.qty * i.price, 0);
@@ -125,7 +162,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
   }
 
   return (
-    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, addSamples, setQty, removeItem, clearCart, totals, ready, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
+    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, addSamples, setQty, removeItem, clearCart, totals, ready, coupon, couponErr, setCouponErr, applyCoupon, removeCoupon, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
       {children}
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>

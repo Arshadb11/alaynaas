@@ -13867,3 +13867,9 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
   .pd-inside-card{grid-template-columns:76px 1fr}
   .pd-inside-img{width:76px;height:92px}
 }
+
+/* Product share: copy link, WhatsApp, email */
+.pd-share{display:flex;gap:6px;flex:none}
+.pd-share a,.pd-share button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #dcdcda;border-radius:50%;background:transparent;color:#15231b;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.pd-share a:hover,.pd-share button:hover{background:#15231b;border-color:#15231b;color:#f9f9f7}
+.pd-share a:focus-visible,.pd-share button:focus-visible{outline:2px solid #15231b;outline-offset:2px}

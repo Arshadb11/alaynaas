@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useApp } from './Providers';
 import { subscribeNewsletter } from '@/lib/api';
+import { withCoupon } from '@/lib/coupon';
+import LinePrice from './LinePrice';
 
 export function Icon({ n, size = 20 }) {
   const p = {
@@ -400,7 +402,8 @@ export function Header({ rooms = [], navMenu = [] }) {
 }
 
 export function CartDrawer() {
-  const { t, L, money, items, totals, setQty, removeItem, drawer, setDrawer } = useApp();
+  const { t, L, lang, money, items, totals, setQty, removeItem, drawer, setDrawer, coupon } = useApp();
+  const bag = withCoupon(totals, coupon);
   const pathname = (usePathname() || '').replace(/^\/ar(?=\/|$)/, '') || '/';
   useEffect(() => setDrawer(false), [pathname, setDrawer]);
   useEffect(() => {
@@ -408,7 +411,7 @@ export function CartDrawer() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [setDrawer]);
-  const msg = totals.freeLeft > 0 ? t.cart.freeLeft.replace('{amt}', money(totals.freeLeft)) : t.cart.freeDone;
+  const msg = coupon?.free_shipping ? t.cart.freeDone : totals.freeLeft > 0 ? t.cart.freeLeft.replace('{amt}', money(totals.freeLeft)) : t.cart.freeDone;
   return (
     <div className={`drawer-wrap ${drawer ? 'open' : ''}`} aria-hidden={!drawer}>
       <div className="scrim" onClick={() => setDrawer(false)} />
@@ -418,7 +421,7 @@ export function CartDrawer() {
           <button className="x" onClick={() => setDrawer(false)} aria-label={t.nav.close}><Icon n="close" /></button>
         </div>
         {items.length > 0 && (
-          <div className="ship-bar"><p>{msg}</p><div className="bar"><i style={{ transform: `scaleX(${totals.freeProgress})` }} /></div></div>
+          <div className="ship-bar"><p>{msg}</p><div className="bar"><i style={{ transform: `scaleX(${coupon?.free_shipping ? 1 : totals.freeProgress})` }} /></div></div>
         )}
         <div className="drawer-body" data-lenis-prevent>
           {items.length === 0 ? (
@@ -436,13 +439,19 @@ export function CartDrawer() {
                   </div>
                 )}
               </div>
-              <div className="mini-end"><span>{i.price ? money(i.price * i.qty) : t.cart.free}</span><button className="link" onClick={() => removeItem(i.id)}>{t.cart.remove}</button></div>
+              <div className="mini-end"><LinePrice item={i} /><button className="link" onClick={() => removeItem(i.id)}>{t.cart.remove}</button></div>
             </div>
           ))}
         </div>
         {items.length > 0 && (
           <div className="drawer-foot">
             <div className="row-between"><span>{t.cart.subtotal}</span><strong>{money(totals.subtotal)}</strong></div>
+            {bag.discount > 0 && (
+              <div className="row-between ck-disc"><span>{lang === 'ar' ? `القسيمة ${coupon.code}` : `Coupon ${coupon.code}`}</span><strong>−{money(bag.discount)}</strong></div>
+            )}
+            {bag.discount > 0 && (
+              <div className="row-between"><span>{t.cart.total}</span><strong>{money(bag.total)}</strong></div>
+            )}
             <p className="label">{t.cart.vat}</p>
             <Link href="/checkout" className="btn btn-block">{t.cart.checkout}</Link>
             <Link href="/cart" className="link center">{t.cart.viewCart}</Link>
