@@ -4,20 +4,31 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
-import { createOrder, getMyOrders, login, register } from '@/lib/api';
+import { createOrder, getMyOrders, login, register, checkCoupon } from '@/lib/api';
 import { track } from '@/lib/track';
 import { policies } from '@/lib/data';
 
 const EMIRATES_EN = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
-function Totals({ children, compact }) {
-  const { t, money, totals } = useApp();
-  const msg = totals.freeLeft > 0 ? t.cart.freeLeft.replace('{amt}', money(totals.freeLeft)) : t.cart.freeDone;
+/** Bag totals after an applied coupon ({ discount, free_shipping }); the server recalculates them on the order. */
+export function withCoupon(totals, coupon) {
+  if (!coupon) return totals;
+  const discount = Math.min(totals.subtotal, Number(coupon.discount) || 0);
+  const shipping = coupon.free_shipping ? 0 : totals.shipping;
+  return { ...totals, discount, shipping, total: Math.max(0, totals.subtotal - discount + shipping) };
+}
+
+function Totals({ children, compact, coupon, couponSlot }) {
+  const { t, lang, money, totals: bag } = useApp();
+  const totals = withCoupon(bag, coupon);
+  const msg = coupon?.free_shipping ? t.cart.freeDone : totals.freeLeft > 0 ? t.cart.freeLeft.replace('{amt}', money(totals.freeLeft)) : t.cart.freeDone;
   return (
     <>
-      <div className="ck-ship"><p>{msg}</p><div className="ck-bar"><i style={{ transform: `scaleX(${totals.freeProgress})` }} /></div></div>
+      <div className="ck-ship"><p>{msg}</p><div className="ck-bar"><i style={{ transform: `scaleX(${coupon?.free_shipping ? 1 : totals.freeProgress})` }} /></div></div>
+      {couponSlot}
       <div className="ck-rows">
         <div><span>{t.cart.subtotal}</span><span>{money(totals.subtotal)}</span></div>
+        {totals.discount > 0 && <div className="ck-disc"><span>{lang === 'ar' ? `القسيمة ${coupon.code}` : `Coupon ${coupon.code}`}</span><span>−{money(totals.discount)}</span></div>}
         <div><span>{t.cart.shipping}</span><span>{totals.shipping ? money(totals.shipping) : t.cart.free}</span></div>
         <div className="ck-total"><span>{t.cart.total}</span><strong>{money(totals.total)}</strong></div>
       </div>
@@ -119,6 +130,30 @@ export function CheckoutView() {
   const [apiErr, setApiErr] = useState('');
   const [done, setDone] = useState(null);
   const [open, setOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null); // { code, discount, free_shipping, label } from the API
+  const [couponErr, setCouponErr] = useState('');
+  const [checking, setChecking] = useState(false);
+  const phoneFull = () => (f.phone.replace(/\D/g, '') ? `+971${f.phone.replace(/\D/g, '').slice(-9)}` : '');
+  async function applyCoupon(code = couponInput) {
+    const c = String(code || '').trim().toUpperCase();
+    if (!c) return;
+    setChecking(true); setCouponErr('');
+    try {
+      setCoupon(await checkCoupon(c, items, phoneFull()));
+      setCouponInput('');
+    } catch (e) {
+      setCoupon(null);
+      setCouponErr(e.message || (ar ? 'رمز القسيمة غير صالح' : 'This coupon code is not valid'));
+      setCouponInput(c);
+    } finally {
+      setChecking(false);
+    }
+  }
+  const removeCoupon = () => { setCoupon(null); setCouponErr(''); };
+  // The bag changed: check the applied code again so the totals stay true
+  const bagKey = items.map((i) => `${i.id}:${i.qty}`).join(',');
+  useEffect(() => { if (coupon) applyCoupon(coupon.code); }, [bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem('aly_user') || 'null');
@@ -196,7 +231,8 @@ export function CheckoutView() {
         })),
         // Free Atelier samples: the server rebuilds the six lines from the result code
         atelier_samples: items.find((i) => i.samples)?.samples || undefined,
-        totals,
+        coupon_code: coupon?.code || undefined,
+        totals: withCoupon(totals, coupon),
       });
       track('purchase', { transaction_id: order.order_number || order.id, value: totals.total, items });
       try {
@@ -208,8 +244,31 @@ export function CheckoutView() {
     setBusy(false);
   };
 
+  const couponSlot = (
+    <div className="ck-coupon">
+      {coupon ? (
+        <p className="ck-coupon-on">
+          <span><b dir="ltr">{coupon.code}</b> · {coupon.label}</span>
+          <button type="button" className="link" onClick={removeCoupon}>{t.cart.remove}</button>
+        </p>
+      ) : (
+        <div className="ck-coupon-row">
+          <input
+            className="inp" dir="ltr" autoComplete="off" spellCheck={false} maxLength={40}
+            placeholder={ar ? 'رمز القسيمة' : 'Coupon code'} aria-label={ar ? 'رمز القسيمة' : 'Coupon code'}
+            value={couponInput} onChange={(e) => { setCouponInput(e.target.value.toUpperCase()); setCouponErr(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } }}
+          />
+          <button type="button" className="btn btn-line" disabled={checking || !couponInput.trim()} onClick={() => applyCoupon()}>
+            {checking ? '…' : ar ? 'تطبيق' : 'Apply'}
+          </button>
+        </div>
+      )}
+      {couponErr && <p className="ck-coupon-err">{couponErr}</p>}
+    </div>
+  );
   const summary = (
-    <Totals>
+    <Totals coupon={coupon} couponSlot={couponSlot}>
       <div className="ck-mini">
         {items.map((i) => (
           <div className="ck-ms" key={i.id}>
@@ -220,7 +279,8 @@ export function CheckoutView() {
       </div>
     </Totals>
   );
-  const placeLabel = busy ? t.checkout.placing : `${t.checkout.place} · ${money(totals.total)}`;
+  const payTotal = withCoupon(totals, coupon).total;
+  const placeLabel = busy ? t.checkout.placing : `${t.checkout.place} · ${money(payTotal)}`;
 
   return (
     <div className="ck">
@@ -228,7 +288,7 @@ export function CheckoutView() {
         <Steps n={2} />
         <h1>{t.checkout.title}</h1>
       </div>
-      <button type="button" className="ck-toggle" onClick={() => setOpen(!open)}><span>{t.checkout.show}</span><strong>{money(totals.total)}</strong></button>
+      <button type="button" className="ck-toggle" onClick={() => setOpen(!open)}><span>{t.checkout.show}</span><strong>{money(payTotal)}</strong></button>
       {open && <div className="ck-sum ck-sum-m">{summary}</div>}
       <form className="ck-layout" onSubmit={submit} noValidate>
         <div className="ck-form">
