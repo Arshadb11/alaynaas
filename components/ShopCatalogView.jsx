@@ -1,61 +1,12 @@
 'use client';
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { productAlt } from '@/lib/alt';
 import Link from '@/components/Link';
 import Image from 'next/image';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
 import { firstOpenIndex, variantOpen, soldOutText } from '@/lib/variants';
-
-/* ─────────────────────────────────────────────────────────────
-   Aroma / Olfactory Families Master List
-   ───────────────────────────────────────────────────────────── */
-const MASTER_AROMAS = [
-  { slug: 'all', en: 'All', ar: 'الكل' },
-  { slug: 'woody', en: 'Woody', ar: 'خشبي' },
-  { slug: 'oriental-amber', en: 'Oriental & Amber', ar: 'شرقي وعنبري' },
-  { slug: 'fresh', en: 'Fresh', ar: 'منعش' },
-  { slug: 'floral', en: 'Floral', ar: 'زهري' },
-  { slug: 'gourmand', en: 'Gourmand', ar: 'حلواني' },
-  { slug: 'spicy', en: 'Spicy', ar: 'توابلي' },
-];
-
-/* ─────────────────────────────────────────────────────────────
-   Categories / Mediums
-   ───────────────────────────────────────────────────────────── */
-const MASTER_CATEGORIES = [
-  { slug: 'all', en: 'All', ar: 'الكل' },
-  { slug: 'eau-de-parfum', en: 'Perfumes', ar: 'عطور' },
-  { slug: 'concentrated-oils', en: 'Pure Oils', ar: 'زيوت مركزة' },
-  { slug: 'bakhoor', en: 'Bakhoor', ar: 'بخور' },
-  { slug: 'oud-maattar', en: 'Oud Ma’attar', ar: 'معطرات العود' },
-  { slug: 'sets', en: 'Discovery & Travel', ar: 'مجموعات' },
-  { slug: 'exclusive-creations', en: 'Exclusive Creations', ar: 'إبداعات حصرية' },
-];
-
-/* ─────────────────────────────────────────────────────────────
-   Genders
-   ───────────────────────────────────────────────────────────── */
-const MASTER_GENDERS = [
-  { slug: 'all', en: 'All', ar: 'الكل' },
-  { slug: 'unisex', en: 'Unisex', ar: 'للجنسين' },
-  { slug: 'men', en: 'For him', ar: 'رجالي' },
-  { slug: 'women', en: 'For her', ar: 'نسائي' },
-];
-
-/* ─────────────────────────────────────────────────────────────
-   Sizes
-   ───────────────────────────────────────────────────────────── */
-const MASTER_SIZES = [
-  { slug: 'all', en: 'All', ar: 'الكل' },
-  { slug: '100ml', en: '100ml', ar: '١٠٠ مل' },
-  { slug: '50ml', en: '50ml', ar: '٥٠ مل' },
-  { slug: '10ml', en: '10ml', ar: '١٠ مل' },
-  { slug: '6ml', en: '6ml', ar: '٦ مل' },
-  { slug: '12ml', en: '12ml', ar: '١٢ مل' },
-];
 
 const fromPrice = (p) => {
   if (Array.isArray(p.variants) && p.variants.length > 0) {
@@ -205,8 +156,75 @@ export function ShopProductCard({ product }) {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Full Shop Catalog View (Refined UX: Slim Sticky Bar + Expandable Drawer)
+   Shop catalogue: category tabs + sort on a slim sticky bar, everything else in a filter drawer.
+   Every option is built from the products themselves, so no filter can lead to an empty page.
    ───────────────────────────────────────────────────────────── */
+// Preferred order of the category tabs; categories not listed here follow alphabetically
+const CAT_ORDER = ['perfumes', 'exclusive-creations', 'concentrated-oils', 'bakhoor', 'oud-maattar', 'discovery-sets'];
+// Old category links (menus, journal, QR codes) that still point at earlier slugs
+const CAT_ALIASES = { 'eau-de-parfum': 'perfumes', sets: 'discovery-sets', 'travel-sets': 'discovery-sets' };
+const GENDERS = [
+  { slug: 'unisex', en: 'Unisex', ar: 'للجنسين' },
+  { slug: 'men', en: 'For him', ar: 'رجالي' },
+  { slug: 'women', en: 'For her', ar: 'نسائي' },
+];
+const PRICE_BANDS = [
+  { slug: 'under-100', en: 'Under AED 100', ar: 'أقل من 100 د.إ', test: (n) => n < 100 },
+  { slug: '100-499', en: 'AED 100 to 499', ar: 'من 100 إلى 499 د.إ', test: (n) => n >= 100 && n < 500 },
+  { slug: '500-plus', en: 'AED 500 and above', ar: '500 د.إ فأكثر', test: (n) => n >= 500 },
+];
+const SORTS = [
+  { slug: 'featured', en: 'Featured', ar: 'المميز' },
+  { slug: 'newest', en: 'Newest', ar: 'الأحدث' },
+  { slug: 'price-asc', en: 'Price: low to high', ar: 'السعر: من الأقل' },
+  { slug: 'price-desc', en: 'Price: high to low', ar: 'السعر: من الأعلى' },
+  { slug: 'name-asc', en: 'Name A to Z', ar: 'الاسم أبجدياً' },
+];
+
+const catOf = (p) => p.category_slug || p.category || '';
+const famsOf = (p) => String(p.family_slugs || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+function genderOf(p) {
+  const g = String(p.gender || '').toLowerCase();
+  if (/women|female|her/.test(g)) return 'women';
+  if (/\bmen\b|^men|male|him/.test(g)) return 'men';
+  return 'unisex';
+}
+// Bottle sizes in ml (sets and bakhoor tabs have no ml size and are left out of this filter)
+function sizesOf(p) {
+  const labels = [p.size_label, ...(Array.isArray(p.variants) ? p.variants.map((v) => v.label || v.key) : [])];
+  return [...new Set(labels.map((l) => String(l || '').replace(/\s+/g, '').toLowerCase()).filter((l) => /^\d+ml$/.test(l)))];
+}
+const inStock = (p) => p.in_stock !== false && (!Array.isArray(p.variants) || !p.variants.length || p.variants.some(variantOpen));
+const pretty = (slug) => slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" />
+    </svg>
+  );
+}
+
+function FacetGroup({ title, children }) {
+  return (
+    <fieldset className="shf-group">
+      <legend>{title}</legend>
+      <div className="shf-options">{children}</div>
+    </fieldset>
+  );
+}
+function FacetOption({ type = 'checkbox', name, checked, onChange, label, count }) {
+  return (
+    <label className={`shf-opt ${checked ? 'on' : ''}`}>
+      <input type={type} name={name} checked={checked} onChange={onChange} />
+      <span className="shf-mark" aria-hidden="true" />
+      <span className="shf-opt-label">{label}</span>
+      <span className="shf-opt-count">{count}</span>
+    </label>
+  );
+}
+
 export function ShopCatalogView({
   initialProducts = [],
   categories = [],
@@ -217,297 +235,257 @@ export function ShopCatalogView({
 }) {
   const { lang } = useApp();
   const isAr = lang === 'ar';
+  const T = (o) => (isAr ? o.ar : o.en);
 
-  // Dynamic filter state
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedAroma, setSelectedAroma] = useState(initialFamily);
-  const [selectedGender, setSelectedGender] = useState('all');
-  const [selectedSize, setSelectedSize] = useState('all');
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const products = initialProducts;
+  const resolveCat = (c) => {
+    const slug = CAT_ALIASES[c] || c;
+    return slug && slug !== 'all' && products.some((p) => catOf(p) === slug) ? slug : 'all';
+  };
+
+  const [cat, setCat] = useState(() => resolveCat(initialCategory));
+  const [fams, setFams] = useState(() => (initialFamily && initialFamily !== 'all' ? initialFamily.split(',') : []));
+  const [gender, setGender] = useState('all');
+  const [sizes, setSizes] = useState([]);
+  const [prices, setPrices] = useState([]);
+  const [stockOnly, setStockOnly] = useState(false);
+  const [q, setQ] = useState(initialQuery);
   const [sortBy, setSortBy] = useState('featured');
-
-  // Expanded panel state
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const closeRef = useRef(null);
 
-  // Track window scroll to adapt sticky bar height
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 90);
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setIsScrolled(window.scrollY > 90);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Sync with initial props
+  // Drawer: lock the page, close on Escape, focus the close button
   useEffect(() => {
-    if (initialCategory && initialCategory !== 'all') setSelectedCategory(initialCategory);
-    if (initialFamily && initialFamily !== 'all') setSelectedAroma(initialFamily);
-    if (initialQuery) setSearchQuery(initialQuery);
-  }, [initialCategory, initialFamily, initialQuery]);
+    if (!open) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const key = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', key);
+    closeRef.current?.focus();
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', key); };
+  }, [open]);
 
-  // Combine dynamic aromas from API with master list
-  const availableAromas = useMemo(() => {
-    if (!families || families.length === 0) return MASTER_AROMAS;
-    const map = new Map();
-    MASTER_AROMAS.forEach((a) => map.set(a.slug, a));
-    families.forEach((f) => {
-      if (!map.has(f.slug)) {
-        map.set(f.slug, { slug: f.slug, en: f.name, ar: f.name_ar || f.name });
-      }
-    });
-    return Array.from(map.values());
-  }, [families]);
+  // Keep the address shareable: /shop?category=perfumes&family=woody&q=oud
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const set = (k, v) => (v ? sp.set(k, v) : sp.delete(k));
+    set('category', cat !== 'all' ? cat : '');
+    set('family', fams.join(','));
+    set('q', q.trim());
+    const qs = sp.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, [cat, fams, q]);
 
-  // Combine dynamic categories with master list
-  const availableCategories = useMemo(() => {
-    if (!categories || categories.length === 0) return MASTER_CATEGORIES;
-    const map = new Map();
-    MASTER_CATEGORIES.forEach((c) => map.set(c.slug, c));
-    categories.forEach((c) => {
-      if (!map.has(c.slug)) {
-        map.set(c.slug, { slug: c.slug, en: c.name, ar: c.name_ar || c.name });
-      }
-    });
-    return Array.from(map.values());
-  }, [categories]);
+  // One test per filter, so each option can be counted against all the other active filters
+  const tests = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return {
+      q: (p) => !needle || [p.name, p.name_ar, p.short_description, p.short_description_ar, p.family_slugs, p.category_name]
+        .some((v) => String(v || '').toLowerCase().includes(needle)),
+      cat: (p) => cat === 'all' || catOf(p) === cat,
+      fams: (p) => !fams.length || famsOf(p).some((f) => fams.includes(f)),
+      gender: (p) => gender === 'all' || genderOf(p) === gender,
+      sizes: (p) => !sizes.length || sizesOf(p).some((s) => sizes.includes(s)),
+      prices: (p) => !prices.length || PRICE_BANDS.some((b) => prices.includes(b.slug) && b.test(fromPrice(p))),
+      stock: (p) => !stockOnly || inStock(p),
+    };
+  }, [q, cat, fams, gender, sizes, prices, stockOnly]);
+  const matchExcept = useCallback((p, skip) => Object.entries(tests).every(([k, fn]) => k === skip || fn(p)), [tests]);
 
-  // Filtered & Sorted Products
-  const filteredProducts = useMemo(() => {
-    let list = [...initialProducts];
-
-    // 1. Search filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter((p) => {
-        const name = (p.name || '').toLowerCase();
-        const nameAr = (p.name_ar || '').toLowerCase();
-        const desc = (p.short_description || p.description || '').toLowerCase();
-        const family = (p.fragrance_family || p.family_slugs || '').toLowerCase();
-        return name.includes(q) || nameAr.includes(q) || desc.includes(q) || family.includes(q);
+  const facets = useMemo(() => {
+    const count = (skip, pick) => {
+      const m = new Map();
+      products.forEach((p) => { if (matchExcept(p, skip)) pick(p).forEach((v) => m.set(v, (m.get(v) || 0) + 1)); });
+      return m;
+    };
+    // Categories: name from the products, counted with every filter except category
+    const catNames = new Map();
+    products.forEach((p) => catOf(p) && !catNames.has(catOf(p)) && catNames.set(catOf(p), {
+      en: p.category_name || categories.find((c) => c.slug === catOf(p))?.name || pretty(catOf(p)),
+      ar: p.category_name_ar || categories.find((c) => c.slug === catOf(p))?.name_ar || p.category_name || pretty(catOf(p)),
+    }));
+    const catCount = count('cat', (p) => [catOf(p)]);
+    const cats = [...catNames.entries()]
+      .map(([slug, name]) => ({ slug, ...name, count: catCount.get(slug) || 0 }))
+      .sort((a, b) => {
+        const ia = CAT_ORDER.indexOf(a.slug), ib = CAT_ORDER.indexOf(b.slug);
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.en.localeCompare(b.en);
       });
-    }
+    const famCount = count('fams', famsOf);
+    const famAll = new Set(products.flatMap(famsOf));
+    const famList = [...famAll].map((slug) => {
+      const f = families.find((x) => x.slug === slug);
+      return { slug, en: f?.name || pretty(slug), ar: f?.name_ar || f?.name || pretty(slug), count: famCount.get(slug) || 0 };
+    }).sort((a, b) => b.count - a.count || a.en.localeCompare(b.en));
+    const genCount = count('gender', (p) => [genderOf(p)]);
+    const sizeCount = count('sizes', sizesOf);
+    const sizeAll = [...new Set(products.flatMap(sizesOf))].sort((a, b) => parseFloat(b) - parseFloat(a));
+    const priceCount = count('prices', (p) => PRICE_BANDS.filter((b) => b.test(fromPrice(p))).map((b) => b.slug));
+    const stockCount = products.filter((p) => matchExcept(p, 'stock') && inStock(p)).length;
+    return {
+      cats,
+      fams: famList,
+      genders: GENDERS.map((g) => ({ ...g, count: genCount.get(g.slug) || 0 })).filter((g) => products.some((p) => genderOf(p) === g.slug)),
+      sizes: sizeAll.map((s) => ({ slug: s, en: s, ar: s.replace('ml', ' مل'), count: sizeCount.get(s) || 0 })),
+      prices: PRICE_BANDS.map((b) => ({ ...b, count: priceCount.get(b.slug) || 0 })).filter((b) => products.some((p) => b.test(fromPrice(p)))),
+      stockCount,
+    };
+  }, [products, categories, families, matchExcept]);
 
-    // 2. Category filter
-    if (selectedCategory !== 'all') {
-      list = list.filter((p) => {
-        if (selectedCategory === 'exclusive-creations') {
-          return p.category === 'exclusive-creations' || Boolean(p.is_limited_edition);
-        }
-        const pCat = p.category_slug || p.category;
-        return pCat === selectedCategory;
-      });
-    }
+  const list = useMemo(() => {
+    const out = products.filter((p) => matchExcept(p, null));
+    const by = {
+      'price-asc': (a, b) => fromPrice(a) - fromPrice(b),
+      'price-desc': (a, b) => fromPrice(b) - fromPrice(a),
+      'name-asc': (a, b) => String(a.name || '').localeCompare(String(b.name || '')),
+      newest: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0),
+      featured: (a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0) || (inStock(b) ? 1 : 0) - (inStock(a) ? 1 : 0),
+    }[sortBy];
+    return by ? out.sort(by) : out;
+  }, [products, matchExcept, sortBy]);
 
-    // 3. Aroma (Olfactory family) filter
-    if (selectedAroma !== 'all') {
-      list = list.filter((p) => {
-        const slugs = String(p.family_slugs || '').toLowerCase();
-        const fam = String(p.fragrance_family || '').toLowerCase();
-        return slugs.includes(selectedAroma.toLowerCase()) || fam.includes(selectedAroma.toLowerCase());
-      });
-    }
-
-    // 4. Gender filter
-    if (selectedGender !== 'all') {
-      list = list.filter((p) => {
-        const g = String(p.gender || '').toLowerCase();
-        if (selectedGender === 'men') return g.includes('men') && !g.includes('women');
-        if (selectedGender === 'women') return g.includes('women');
-        if (selectedGender === 'unisex') return g.includes('unisex') || !g;
-        return true;
-      });
-    }
-
-    // 5. Size filter
-    if (selectedSize !== 'all') {
-      list = list.filter((p) => {
-        const s = String(p.size_label || p.size || '').toLowerCase();
-        const matchSize = s.includes(selectedSize.toLowerCase());
-        const matchVariants =
-          Array.isArray(p.variants) &&
-          p.variants.some((v) => String(v.key || v.label).toLowerCase().includes(selectedSize.toLowerCase()));
-        return matchSize || matchVariants;
-      });
-    }
-
-    // 6. Sorting
-    if (sortBy === 'price-asc') {
-      list.sort((a, b) => fromPrice(a) - fromPrice(b));
-    } else if (sortBy === 'price-desc') {
-      list.sort((a, b) => fromPrice(b) - fromPrice(a));
-    } else if (sortBy === 'name-asc') {
-      list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    } else if (sortBy === 'featured') {
-      list.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
-    }
-
-    return list;
-  }, [initialProducts, searchQuery, selectedCategory, selectedAroma, selectedGender, selectedSize, sortBy]);
-
-  // Active secondary filters count (Aroma, Gender, Size)
-  const secondaryFiltersCount =
-    (selectedAroma !== 'all' ? 1 : 0) +
-    (selectedGender !== 'all' ? 1 : 0) +
-    (selectedSize !== 'all' ? 1 : 0) +
-    (searchQuery.trim().length > 0 ? 1 : 0);
-
-  const hasActiveFilters = selectedCategory !== 'all' || secondaryFiltersCount > 0;
-
-  const resetFilters = () => {
-    setSelectedCategory('all');
-    setSelectedAroma('all');
-    setSelectedGender('all');
-    setSelectedSize('all');
-    setSearchQuery('');
-  };
+  // Active drawer filters as removable chips
+  const chips = [
+    ...(q.trim() ? [{ k: 'q', label: `"${q.trim()}"`, clear: () => setQ('') }] : []),
+    ...fams.map((f) => ({ k: `f-${f}`, label: T(facets.fams.find((x) => x.slug === f) || { en: pretty(f), ar: pretty(f) }), clear: () => setFams((v) => v.filter((x) => x !== f)) })),
+    ...(gender !== 'all' ? [{ k: 'g', label: T(GENDERS.find((g) => g.slug === gender)), clear: () => setGender('all') }] : []),
+    ...sizes.map((s) => ({ k: `s-${s}`, label: isAr ? s.replace('ml', ' مل') : s, clear: () => setSizes((v) => v.filter((x) => x !== s)) })),
+    ...prices.map((b) => ({ k: `p-${b}`, label: T(PRICE_BANDS.find((x) => x.slug === b)), clear: () => setPrices((v) => v.filter((x) => x !== b)) })),
+    ...(stockOnly ? [{ k: 'st', label: isAr ? 'المتوفر فقط' : 'In stock', clear: () => setStockOnly(false) }] : []),
+  ];
+  const clearDrawer = () => { setQ(''); setFams([]); setGender('all'); setSizes([]); setPrices([]); setStockOnly(false); };
+  const clearAll = () => { clearDrawer(); setCat('all'); };
+  const n = list.length;
+  const pieces = (k) => `${k} ${isAr ? 'قطعة' : k === 1 ? 'piece' : 'pieces'}`;
 
   return (
     <div className="sh-page">
-      {/* ── 1. Page Header ── */}
       <section className="sh-head-sec">
         <div className="sh-container">
           <p className="label sh-kicker">{isAr ? 'الكتالوج الكامل' : 'The full catalogue'}</p>
           <div className="sh-title-row">
             <h1 className="sh-page-title">{isAr ? 'المتجر' : 'Shop'}</h1>
-            <p className="label sh-count">
-              {filteredProducts.length} {isAr ? 'قطعة' : filteredProducts.length === 1 ? 'piece' : 'pieces'}
-            </p>
+            <p className="label sh-count" aria-live="polite">{pieces(n)}</p>
           </div>
         </div>
       </section>
 
-      {/* ── 2. Filter Bar (Direct Multi-Tier Rectangular Rows) ── */}
-      <section className={`sh-filter-bar ${isScrolled ? 'is-scrolled' : ''}`}>
-        <div className="sh-container sh-filter-inner">
-          {/* Category Row */}
-          <div className="sh-filter-row">
-            <p className="sh-row-label">{isAr ? 'الفئة' : 'Category'}</p>
-            <div className="sh-btn-group">
-              {availableCategories.map((c) => {
-                const active = selectedCategory === c.slug;
-                return (
-                  <button
-                    key={c.slug}
-                    type="button"
-                    className={`sh-btn ${active ? 'active' : ''}`}
-                    onClick={() => setSelectedCategory(c.slug)}
-                  >
-                    {isAr ? c.ar : c.en}
-                  </button>
-                );
-              })}
+      {/* Slim sticky bar: filter button, category tabs, sort */}
+      <section className={`sh-filter-bar shf-bar ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className="sh-container">
+          <div className="shf-row">
+            <button type="button" className={`shf-open ${chips.length ? 'has' : ''}`} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+              <FilterIcon />
+              <span>{isAr ? 'تصفية' : 'Filters'}</span>
+              {chips.length > 0 && <b className="shf-badge">{chips.length}</b>}
+            </button>
+            <div className="shf-tabs" role="group" aria-label={isAr ? 'الفئات' : 'Categories'}>
+              <button type="button" aria-pressed={cat === 'all'} className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>
+                {isAr ? 'الكل' : 'All'}
+              </button>
+              {facets.cats.map((c) => (
+                <button key={c.slug} type="button" aria-pressed={cat === c.slug} className={cat === c.slug ? 'on' : ''} disabled={!c.count && cat !== c.slug} onClick={() => setCat(c.slug)}>
+                  {T(c)}<sup>{c.count}</sup>
+                </button>
+              ))}
             </div>
+            <label className="shf-sort">
+              <span className="sr-only">{isAr ? 'الترتيب' : 'Sort by'}</span>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sh-sort-select">
+                {SORTS.map((s) => <option key={s.slug} value={s.slug}>{T(s)}</option>)}
+              </select>
+            </label>
           </div>
-
-          {/* Aroma (Olfactory Family) Row */}
-          <div className="sh-filter-row">
-            <p className="sh-row-label">{isAr ? 'العائلة العطرية' : 'Aroma'}</p>
-            <div className="sh-btn-group">
-              {availableAromas.map((a) => {
-                const active = selectedAroma === a.slug;
-                return (
-                  <button
-                    key={a.slug}
-                    type="button"
-                    className={`sh-btn ${active ? 'active' : ''}`}
-                    onClick={() => setSelectedAroma(a.slug)}
-                  >
-                    {isAr ? a.ar : a.en}
-                  </button>
-                );
-              })}
+          {chips.length > 0 && (
+            <div className="shf-chips">
+              {chips.map((c) => (
+                <button key={c.k} type="button" className="shf-chip" onClick={c.clear} aria-label={`${isAr ? 'إزالة' : 'Remove'} ${c.label}`}>
+                  {c.label}<span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button type="button" className="sh-reset-link" onClick={clearDrawer}>{isAr ? 'مسح الكل' : 'Clear all'}</button>
             </div>
-          </div>
-
-          {/* Gender Row */}
-          <div className="sh-filter-row">
-            <p className="sh-row-label">{isAr ? 'الجنس' : 'Gender'}</p>
-            <div className="sh-btn-group">
-              {MASTER_GENDERS.map((g) => {
-                const active = selectedGender === g.slug;
-                return (
-                  <button
-                    key={g.slug}
-                    type="button"
-                    className={`sh-btn ${active ? 'active' : ''}`}
-                    onClick={() => setSelectedGender(g.slug)}
-                  >
-                    {isAr ? g.ar : g.en}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Size Row + Sort & Reset Tools */}
-          <div className="sh-filter-row sh-row-with-tools">
-            <p className="sh-row-label">{isAr ? 'الحجم' : 'Size'}</p>
-            <div className="sh-row-content">
-              <div className="sh-btn-group">
-                {MASTER_SIZES.map((s) => {
-                  const active = selectedSize === s.slug;
-                  return (
-                    <button
-                      key={s.slug}
-                      type="button"
-                      className={`sh-btn ${active ? 'active' : ''}`}
-                      onClick={() => setSelectedSize(s.slug)}
-                    >
-                      {isAr ? s.ar : s.en}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Sort & Reset Actions */}
-              <div className="sh-filter-tools">
-                {hasActiveFilters && (
-                  <button type="button" onClick={resetFilters} className="sh-reset-link">
-                    {isAr ? 'إعادة ضبط' : 'Reset'}
-                  </button>
-                )}
-                <select
-                  id="sh-sort-select"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="sh-sort-select"
-                  aria-label="Sort products"
-                >
-                  <option value="featured">{isAr ? 'المميز' : 'Featured'}</option>
-                  <option value="price-asc">{isAr ? 'السعر: من الأقل' : 'Price: Low'}</option>
-                  <option value="price-desc">{isAr ? 'السعر: من الأعلى' : 'Price: High'}</option>
-                  <option value="name-asc">{isAr ? 'أبجدياً' : 'Name A–Z'}</option>
-                </select>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* ── 3. Products Grid Section ── */}
+      {/* Filter drawer */}
+      <div className={`shf-wrap ${open ? 'open' : ''}`} aria-hidden={!open}>
+        <div className="shf-scrim" onClick={() => setOpen(false)} />
+        <aside className="shf-drawer" role="dialog" aria-modal="true" aria-label={isAr ? 'تصفية المنتجات' : 'Filter products'}>
+          <div className="shf-head">
+            <h2>{isAr ? 'تصفية' : 'Filter'}</h2>
+            <button ref={closeRef} type="button" className="shf-x" onClick={() => setOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'}><Icon n="close" size={18} /></button>
+          </div>
+          <div className="shf-body" data-lenis-prevent>
+            <label className="shf-search">
+              <Icon n="search" size={16} />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={isAr ? 'ابحث باسم العطر أو النوتة' : 'Search by name or note'} aria-label={isAr ? 'بحث' : 'Search'} />
+            </label>
+
+            {facets.fams.length > 0 && (
+              <FacetGroup title={isAr ? 'العائلة العطرية' : 'Scent family'}>
+                {facets.fams.map((f) => (
+                  <FacetOption key={f.slug} checked={fams.includes(f.slug)} onChange={() => setFams((v) => toggle(v, f.slug))} label={T(f)} count={f.count} />
+                ))}
+              </FacetGroup>
+            )}
+
+            {facets.genders.length > 1 && (
+              <FacetGroup title={isAr ? 'لمن' : 'For'}>
+                <FacetOption type="radio" name="shf-gender" checked={gender === 'all'} onChange={() => setGender('all')} label={isAr ? 'الكل' : 'Everyone'} count="" />
+                {facets.genders.map((g) => (
+                  <FacetOption key={g.slug} type="radio" name="shf-gender" checked={gender === g.slug} onChange={() => setGender(g.slug)} label={T(g)} count={g.count} />
+                ))}
+              </FacetGroup>
+            )}
+
+            {facets.sizes.length > 0 && (
+              <FacetGroup title={isAr ? 'الحجم' : 'Size'}>
+                {facets.sizes.map((s) => (
+                  <FacetOption key={s.slug} checked={sizes.includes(s.slug)} onChange={() => setSizes((v) => toggle(v, s.slug))} label={T(s)} count={s.count} />
+                ))}
+              </FacetGroup>
+            )}
+
+            {facets.prices.length > 1 && (
+              <FacetGroup title={isAr ? 'السعر' : 'Price'}>
+                {facets.prices.map((b) => (
+                  <FacetOption key={b.slug} checked={prices.includes(b.slug)} onChange={() => setPrices((v) => toggle(v, b.slug))} label={T(b)} count={b.count} />
+                ))}
+              </FacetGroup>
+            )}
+
+            <FacetGroup title={isAr ? 'التوفر' : 'Availability'}>
+              <FacetOption checked={stockOnly} onChange={() => setStockOnly((v) => !v)} label={isAr ? 'المتوفر فقط' : 'In stock only'} count={facets.stockCount} />
+            </FacetGroup>
+          </div>
+          <div className="shf-foot">
+            <button type="button" className="btn btn-line" onClick={clearDrawer} disabled={!chips.length}>{isAr ? 'مسح الكل' : 'Clear all'}</button>
+            <button type="button" className="btn" onClick={() => setOpen(false)}>{isAr ? `عرض ${pieces(n)}` : `Show ${pieces(n)}`}</button>
+          </div>
+        </aside>
+      </div>
+
       <section className="sh-grid-sec">
         <div className="sh-container">
-          {filteredProducts.length === 0 ? (
+          {n === 0 ? (
             <div className="sh-empty-state">
-              <h2 className="sh-empty-title">
-                {isAr ? 'لم نجد أي قطع مطابقة لاختياراتك' : 'No pieces match your selected filters'}
-              </h2>
-              <p className="sh-empty-desc">
-                {isAr
-                  ? 'جرب اختيار فلاتر أخرى أو إزالة بعض خيارات البحث للاطلاع على المجموعة الكاملة.'
-                  : 'Try adjusting your aroma, gender or size selection to discover other creations.'}
-              </p>
-              <button type="button" onClick={resetFilters} className="btn btn-dark">
-                {isAr ? 'عرض الكتالوج كاملاً' : 'View Full Catalogue'}
-              </button>
+              <h2 className="sh-empty-title">{isAr ? 'لم نجد أي قطع مطابقة لاختياراتك' : 'No pieces match your selection'}</h2>
+              <p className="sh-empty-desc">{isAr ? 'جرّب إزالة بعض الفلاتر للاطلاع على المجموعة الكاملة.' : 'Try removing a filter or two to see more of the collection.'}</p>
+              <button type="button" onClick={clearAll} className="btn btn-dark">{isAr ? 'عرض الكتالوج كاملاً' : 'View the full catalogue'}</button>
             </div>
           ) : (
             <div className="sh-grid">
-              {filteredProducts.map((prod) => (
-                <ShopProductCard key={prod.id || prod.slug} product={prod} />
-              ))}
+              {list.map((prod) => <ShopProductCard key={prod.id || prod.slug} product={prod} />)}
             </div>
           )}
         </div>

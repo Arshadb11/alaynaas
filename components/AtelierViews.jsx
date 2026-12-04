@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { useApp } from './Providers';
+import ShareIcons from './ShareIcons';
 import { composeAtelier, claimAtelier } from '@/lib/api';
 
 /*
@@ -384,7 +385,6 @@ export function AtelierResult({ creation }) {
   const [form, setForm] = useState({ name: '', phone: '', website: '' });
   const [sending, setSending] = useState(false);
   const [claimErr, setClaimErr] = useState('');
-  const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const claimRef = useRef(null);
 
@@ -429,16 +429,6 @@ export function AtelierResult({ creation }) {
     } finally {
       setSending(false);
     }
-  }
-
-  async function share() {
-    const url = window.location.href;
-    const title = pk(f.name);
-    try {
-      if (navigator.share) { await navigator.share({ title, text: isAr ? `هذه عيناتي من لعبة الأتيليه في عاليناء: «${title}»` : `My samples from the ALAYNAA'S Atelier game: "${title}"`, url }); return; }
-      await navigator.clipboard.writeText(url);
-      setCopied(true); setTimeout(() => setCopied(false), 1800);
-    } catch { /* cancelled */ }
   }
 
   async function saveStory() {
@@ -487,6 +477,9 @@ export function AtelierResult({ creation }) {
         <h1>{pk(f.name)}</h1>
         <p className="atl-alt" dir={isAr ? 'ltr' : 'rtl'}>{isAr ? f.name.en : f.name.ar}</p>
         <p className="atl-story">{pk(creation.story)}</p>
+        {!event && (
+          <ShareIcons className="atl-share" text={isAr ? `هذه عيناتي من لعبة العطور في ALAYNAA'S: «${pk(f.name)}». العب أنت أيضًا:` : `My samples from the ALAYNAA'S scent game: "${pk(f.name)}". Play yours:`} />
+        )}
         {f.accords?.length > 0 && <p className="atl-char"><span>{L.character}</span>{f.accords.slice(0, 3).map((x) => pk(x)).join(' · ')}</p>}
       </section>
 
@@ -540,7 +533,6 @@ export function AtelierResult({ creation }) {
         ) : (
           <>
             <button type="button" className="tlink" onClick={saveStory} disabled={saving}>{saving ? L.saving : L.story}</button>
-            <button type="button" className="tlink" onClick={share}>{copied ? L.copied : L.share}</button>
             <Link href="/atelier" className="tlink">{mine ? L.again : L.own}</Link>
           </>
         )}
