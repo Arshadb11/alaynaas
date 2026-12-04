@@ -13841,3 +13841,29 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 .ck-coupon-on b{font-weight:600;letter-spacing:.08em}
 .ck-coupon-err{margin:6px 0 0;font-size:12px;color:#a4352b}
 .ck-disc{color:#2f6b45}
+.ck-ms-price{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.ck-ms-price s{opacity:.5;font-size:12px}
+.ck-ms-price b{font-weight:600;color:#2f6b45}
+
+/* ───────── Sets & bundles: contents in the hero + "What's inside" ───────── */
+.pd-setmini-h{margin:0 0 2px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#15231b;font-weight:500}
+.pd-setmini .pd-pm-row{grid-template-columns:minmax(0,1fr) auto}
+.pd-setmini .pd-pm-label{letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[dir="rtl"] .pd-setmini .pd-pm-label,[dir="rtl"] .pd-setmini-h{letter-spacing:0}
+.pd-inside-grid{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.pd-inside-card{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:start;padding:14px;background:#f9f9f7;border:1px solid #dcdcda}
+.pd-inside-img{position:relative;width:96px;height:112px;background:#f4f4f2;display:grid;place-items:center;overflow:hidden}
+.pd-inside-img img{object-fit:cover}
+.pd-inside-no{font-size:22px;font-weight:300;letter-spacing:.08em;color:#8a9a90}
+.pd-inside-txt{display:grid;gap:6px;min-width:0}
+.pd-inside-txt h3{margin:0;font-size:16px;font-weight:400;color:#15231b}
+.pd-inside-txt p{margin:0;font-size:13px;line-height:1.55;color:#55635a}
+.pd-inside-meta{font-size:10px!important;letter-spacing:.2em;text-transform:uppercase}
+[dir="rtl"] .pd-inside-meta{letter-spacing:0}
+.pd-inside-link{justify-self:start;margin-top:4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#15231b;text-decoration:underline;text-underline-offset:4px}
+.pd-inside-link:hover{color:#2c4638}
+@media (max-width:680px){
+  .pd-inside-grid{grid-template-columns:1fr}
+  .pd-inside-card{grid-template-columns:76px 1fr}
+  .pd-inside-img{width:76px;height:92px}
+}

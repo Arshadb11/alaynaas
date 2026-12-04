@@ -2,7 +2,7 @@
 import Link from '@/components/Link';
 import { productAlt } from '@/lib/alt';
 import Gallery, { galleryOf } from './Gallery';
-import { PdHero, PdRow, PdNotes, PdWear, PdRelated, PdStickyBar, useStickyBar } from './ProductPage';
+import { PdHero, PdRow, PdNotes, PdWear, PdRelated, PdInside, PdSetFull, PdStickyBar, useStickyBar } from './ProductPage';
 import { PdReviews } from './ProductReviews';
 import { ShopProductCard } from './ShopCatalogView';
 import Image from 'next/image';
@@ -649,7 +649,7 @@ export function Continue({ product, products }) {
 
 /* ───────── Product page for Bakhoor / Oud Ma'attar / Oils / Niche (adapts to the type) ───────── */
 export function RoomProductView({ product, products }) {
-  const { t, L } = useApp();
+  const { t, L, lang } = useApp();
   const c = catBySlug(product.category) || {
     slug: product.category || 'perfumes',
     tag: { en: product.category || 'Fragrance', ar: product.category || 'عطر' },
@@ -664,7 +664,14 @@ export function RoomProductView({ product, products }) {
   const price = variant ? variant.price : product.price;
   const buyable = price != null && product.availability !== 'soon';
   const { showBar, heroRef, ctaRef } = useStickyBar(product);
-  const kicker = product.fragrance_family || `${niche ? t.rooms.niche.creationNo : L(c.tag)}${product.mood ? ` — ${L(product.mood)}` : ''}`;
+  const set = product.is_set;
+  const ar = lang === 'ar';
+  const kicker = set && product.category_name
+    ? (ar && product.category_name_ar) || product.category_name
+    : product.fragrance_family || `${niche ? t.rooms.niche.creationNo : L(c.tag)}${product.mood ? ` — ${L(product.mood)}` : ''}`;
+  let spec = product.specifications;
+  if (typeof spec === 'string') { try { spec = JSON.parse(spec); } catch { spec = null; } }
+  const howTo = set ? (ar ? spec?.how_to_use_ar || spec?.how_to_use : spec?.how_to_use) : '';
   return (
     <div className="pd">
       <PdHero product={product} kicker={kicker} vi={vi} setVi={setVi} qty={qty} setQty={setQty} price={price} variant={variant} buyable={buyable} buyRef={ctaRef} heroRef={heroRef} />
@@ -690,15 +697,25 @@ export function RoomProductView({ product, products }) {
         const v = L(product.details[k]);
         return <PdRow key={k} label={t.rooms.detail[k]}>{(Array.isArray(v) ? v : [v]).map((p, i) => <p key={i}>{p}</p>)}</PdRow>;
       })}
-      {product.notes && <PdNotes notes={product.notes} items={product.note_items} />}
-      <PdWear wear={product.wear} />
+      {set ? (
+        <>
+          <PdInside product={product} products={products} />
+          {howTo && <PdRow label={ar ? 'طريقة الاستمتاع بها' : 'How to enjoy it'}><p>{howTo}</p></PdRow>}
+          <PdWear wear={product.wear} label={ar ? 'مثالية لـ' : 'Made for'} />
+        </>
+      ) : (
+        <>
+          {product.notes && <PdNotes notes={product.notes} items={product.note_items} />}
+          <PdWear wear={product.wear} />
+        </>
+      )}
       {(niche || product.availability === 'limited') && (
         <PdRow label={t.rooms.detail.availability}>
           <p>{product.availability === 'limited' ? t.rooms.availability.limited : t.rooms.availability[product.availability || 'available']}</p>
         </PdRow>
       )}
       <PdReviews product={product} />
-      <PdRelated product={product} products={products} />
+      {set ? <PdSetFull product={product} products={products} /> : <PdRelated product={product} products={products} />}
       {buyable && <PdStickyBar show={showBar} product={product} price={price} qty={qty} variant={variant} />}
     </div>
   );

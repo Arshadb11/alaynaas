@@ -18,6 +18,14 @@ export function withCoupon(totals, coupon) {
   return { ...totals, discount, shipping, total: Math.max(0, totals.subtotal - discount + shipping) };
 }
 
+/** How much of an applied coupon falls on one bag line (the API returns it per product and size). */
+function lineDiscount(coupon, item) {
+  if (!coupon?.lines?.length || item.samples) return 0;
+  const id = Number(item.productId || parseInt(item.id, 10));
+  const hit = coupon.lines.find((l) => Number(l.id) === id && (l.variant || null) === (item.variant || null));
+  return Number(hit?.discount) || 0;
+}
+
 function Totals({ children, compact, coupon, couponSlot }) {
   const { t, lang, money, totals: bag } = useApp();
   const totals = withCoupon(bag, coupon);
@@ -270,12 +278,24 @@ export function CheckoutView() {
   const summary = (
     <Totals coupon={coupon} couponSlot={couponSlot}>
       <div className="ck-mini">
-        {items.map((i) => (
-          <div className="ck-ms" key={i.id}>
-            <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
-            <span>{L(i.name)}</span><span>{i.price ? money(i.price * i.qty) : t.cart.free}</span>
-          </div>
-        ))}
+        {items.map((i) => {
+          const full = i.price * i.qty;
+          const off = Math.min(full, lineDiscount(coupon, i));
+          return (
+            <div className="ck-ms" key={i.id}>
+              <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
+              <span>{L(i.name)}</span>
+              {off > 0 ? (
+                <span className="ck-ms-price">
+                  <s aria-label={ar ? 'السعر الأصلي' : 'Original price'}>{money(full)}</s>
+                  <b>{full - off > 0 ? money(full - off) : t.cart.free}</b>
+                </span>
+              ) : (
+                <span>{i.price ? money(full) : t.cart.free}</span>
+              )}
+            </div>
+          );
+        })}
       </div>
     </Totals>
   );

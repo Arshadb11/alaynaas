@@ -122,7 +122,7 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
   const baseSize = product.size_label || product.size || '';
   const intro = product.line ? L(product.line) : product.impression ? L(product.impression) : '';
   const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
-  const sizeText = variant?.label || baseSize;
+  const sizeText = product.is_set ? '' : variant?.label || baseSize;
   const main = isAr && product.name_ar ? product.name_ar : product.name;
   const sub = !isAr && product.name_ar && /[\u0600-\u06FF]/.test(product.name_ar) ? product.name_ar : '';
   return (
@@ -166,7 +166,7 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
 
           {buyable && (
             <div ref={buyRef} className="pd-buy">
-              {(hasVariants || baseSize) && (
+              {!product.is_set && (hasVariants || baseSize) && (
                 <div className="pd-sizes">
                   <span className="pd-lbl">{isAr ? 'متوفر بحجم' : 'Available in'}</span>
                   <div role="group" aria-label={t.home.sizes}>
@@ -198,7 +198,7 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
                 </button>
               </div>
               <p className="pd-secure"><Icon n="lock" size={13} /> {t.product.secure}</p>
-              <PdPerfMini product={product} />
+              {product.is_set ? <PdSetMini product={product} /> : <PdPerfMini product={product} />}
             </div>
           )}
 
@@ -496,11 +496,11 @@ export function PdVideo({ video, product }) {
   );
 }
 
-export function PdWear({ wear }) {
+export function PdWear({ wear, label }) {
   const { t, L } = useApp();
   if (!wear?.length) return null;
   return (
-    <PdRow label={t.product.wear}>
+    <PdRow label={label || t.product.wear}>
       <ul className="pd-wear">{wear.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
     </PdRow>
   );
@@ -592,6 +592,135 @@ export function PdPerformance({ product }) {
         ))}
       </div>
     </PdRow>
+  );
+}
+
+/* ───────── Sets & bundles: contents instead of size, longevity and notes ───────── */
+const isMl = (s) => /^\s*\d+(\.\d+)?\s*ml\s*$/i.test(String(s || ''));
+const sizeAr = (s) => String(s || '')
+  .replace(/\bml\b/i, 'مل').replace(/\btabs?\b/i, 'قرص').replace(/\bpieces?\b/i, 'قطع').replace(/\bpcs?\b/i, 'قطع');
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, ' ').trim();
+
+/** The full-size product a bundle item stands for (matched by name), if it is in the catalogue. */
+function fullSizeOf(item, products, selfId) {
+  const n = normName(item.name);
+  return products.find((p) => p.id !== selfId && !p.is_set && normName(p.name) === n) || null;
+}
+
+/** Contents grouped for the hero: the vials as one row ("5 × 2ml"), everything else on its own row. */
+function setRows(product, ar) {
+  const items = product.bundle_items || [];
+  const vials = items.filter((i) => isMl(i.size));
+  const rows = [];
+  if (vials.length) {
+    const count = vials.reduce((s, i) => s + (Number(i.quantity) || 1), 0);
+    const sizes = [...new Set(vials.map((i) => i.size.replace(/\s+/g, '')))];
+    const size = sizes.length === 1 ? sizes[0] : '';
+    rows.push({
+      k: 'vials',
+      label: ar ? 'العطور' : count === 1 ? 'Perfume' : 'Perfumes',
+      text: size ? `${count} × ${ar ? sizeAr(size) : size}` : String(count),
+    });
+  }
+  items.filter((i) => !isMl(i.size)).forEach((i) => {
+    const q = Number(i.quantity) || 1;
+    const size = ar ? sizeAr(i.size) : i.size;
+    rows.push({ k: i.id, label: ar && i.name_ar ? i.name_ar : i.name, text: [q > 1 ? `${q} ×` : '', size].filter(Boolean).join(' ') });
+  });
+  return rows;
+}
+
+/* Compact "In the set" list, in the hero where perfumes show longevity and sillage */
+export function PdSetMini({ product }) {
+  const { lang } = useApp();
+  const ar = lang === 'ar';
+  const rows = setRows(product, ar);
+  if (!rows.length) return null;
+  return (
+    <div className="pd-pm pd-setmini" aria-label={ar ? 'محتوى المجموعة' : 'In the set'}>
+      <p className="pd-setmini-h">{ar ? 'في المجموعة' : 'In the set'}</p>
+      {rows.map((r) => (
+        <div className="pd-pm-row" key={r.k}>
+          <span className="pd-pm-label">{r.label}</span>
+          <span className="pd-pm-text">{r.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* "What's inside": one card per piece, linked to its full size when we sell it */
+export function PdInside({ product, products = [] }) {
+  const { lang, money } = useApp();
+  const ar = lang === 'ar';
+  const items = product.bundle_items || [];
+  if (!items.length) return null;
+  return (
+    <section className="pd-sec pd-inside">
+      <div className="pd-wrap">
+        <p className="pd-kicker">{ar ? 'ما في الداخل' : "What's inside"}</p>
+        <h2 className="pd-h2">{ar ? `${items.length} قطع، لكل منها حكايتها` : `${items.length} pieces, each with its own story`}</h2>
+        <ol className="pd-inside-grid">
+          {items.map((it, k) => {
+            const full = fullSizeOf(it, products, product.id);
+            const name = ar && it.name_ar ? it.name_ar : it.name;
+            const notes = ar ? it.notes_summary_ar || it.notes_summary : it.notes_summary;
+            const img = it.image_url || full?.image;
+            const size = Number(it.quantity) > 1 ? `${it.quantity} × ${it.size}` : it.size;
+            return (
+              <li className="pd-inside-card" key={it.id || k}>
+                <span className="pd-inside-img">
+                  {img ? <Image src={img} alt={name} fill sizes="96px" /> : <span className="pd-inside-no">{String(k + 1).padStart(2, '0')}</span>}
+                </span>
+                <div className="pd-inside-txt">
+                  <p className="pd-inside-meta">{[it.scent_profile, ar ? sizeAr(size) : size].filter(Boolean).join(' · ')}</p>
+                  <h3>{name}</h3>
+                  {notes && <p>{notes}</p>}
+                  {full && (
+                    <Link href={`/fragrance/${full.slug}`} className="pd-inside-link">
+                      {ar ? `الحجم الكامل · ${money(full.price)}` : `Full size · ${money(full.price)}`}
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* Sets: instead of "Wear it with", the full sizes of what is inside */
+export function PdSetFull({ product, products = [] }) {
+  const { lang } = useApp();
+  const ar = lang === 'ar';
+  const seen = new Set();
+  const list = (product.bundle_items || [])
+    .map((it) => fullSizeOf(it, products, product.id))
+    .filter((p) => p && !seen.has(p.id) && seen.add(p.id))
+    .slice(0, 4);
+  if (!list.length) {
+    const others = products.filter((p) => p.id !== product.id).slice(0, 4);
+    if (!others.length) return null;
+    return (
+      <section className="pd-sec pd-rel">
+        <div className="pd-wrap">
+          <p className="pd-kicker">{ar ? 'قد يعجبك أيضاً' : 'You may also like'}</p>
+          <h2 className="pd-h2">{ar ? 'المزيد من الدار' : 'More from the house'}</h2>
+          <div className="sh-grid">{others.map((p) => <ShopProductCard key={p.id || p.slug} product={p} />)}</div>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section className="pd-sec pd-rel">
+      <div className="pd-wrap">
+        <p className="pd-kicker">{ar ? 'وجدت عطرك؟' : 'Found your favourite?'}</p>
+        <h2 className="pd-h2">{ar ? 'خذه بالحجم الكامل' : 'Take it home in full size'}</h2>
+        <div className="sh-grid">{list.map((p) => <ShopProductCard key={p.id || p.slug} product={p} />)}</div>
+      </div>
+    </section>
   );
 }
 

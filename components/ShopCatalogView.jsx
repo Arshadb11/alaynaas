@@ -182,7 +182,7 @@ export function ShopProductCard({ product }) {
             })}
           </div>
         ) : (
-          baseSize && (
+          baseSize && !product.is_set && (
             <div className="sh-variant-pills" role="group" aria-label="Size">
               <span className="sh-v-btn active">{baseSize}</span>
             </div>
