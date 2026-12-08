@@ -519,7 +519,7 @@ function Dashboard({ session, onSignOut }) {
 
 /* ───────── Sign in / create account / forgot / reset ───────── */
 
-function AuthCard({ onSignedIn }) {
+function AuthCard({ onSignedIn, notice }) {
   const { t } = useApp();
   const { x } = useLang();
   const [mode, setMode] = useState(() => (getParam('reset') ? 'reset' : 'login'));
@@ -531,13 +531,9 @@ function AuthCard({ onSignedIn }) {
   const switchTo = (m) => { setMode(m); setError(''); setInfo(''); };
 
   useEffect(() => {
-    const v = getParam('verify');
-    if (!v) return;
-    setParams({ verify: null });
-    verifyEmail(v)
-      .then(() => setInfo(x('Thank you, your email is confirmed. Please sign in.', 'شكراً، تم تأكيد بريدك. يرجى تسجيل الدخول.')))
-      .catch((e) => setError(e.message));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (notice?.ok) setInfo(notice.text);
+    else if (notice) setError(notice.text);
+  }, [notice]);
 
   const submit = async (e) => {
     e.preventDefault(); setError(''); setInfo('');
@@ -601,16 +597,37 @@ function AuthCard({ onSignedIn }) {
 }
 
 export function AccountView() {
+  const { notify } = useApp();
+  const { x } = useLang();
   const [session, setSession] = useState(undefined); // undefined = not read yet
+  const [notice, setNotice] = useState(null);
+  const [version, setVersion] = useState(0); // remounts the dashboard after the email is confirmed
   useEffect(() => {
     const read = () => setSession(getSession());
     read();
     window.addEventListener('aly-session', read);
     return () => window.removeEventListener('aly-session', read);
   }, []);
+  // Email confirmation link (?verify=...): handled whether or not someone is signed in on this browser
+  useEffect(() => {
+    const v = getParam('verify');
+    if (!v) return;
+    setParams({ verify: null });
+    verifyEmail(v)
+      .then(async () => {
+        if (getSession()) {
+          await getMe().catch(() => {});
+          setVersion((n) => n + 1);
+          notify(x('Thank you, your email is confirmed.', 'شكراً، تم تأكيد بريدك.'));
+        } else {
+          setNotice({ ok: true, text: x('Thank you, your email is confirmed. Please sign in.', 'شكراً، تم تأكيد بريدك. يرجى تسجيل الدخول.') });
+        }
+      })
+      .catch((e) => (getSession() ? notify(e.message) : setNotice({ ok: false, text: e.message })));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (session === undefined) return <div className="ck ac-auth" />;
-  if (!session) return <AuthCard onSignedIn={() => setSession(getSession())} />;
-  return <Dashboard key={session.user.id} session={session} onSignOut={() => { clearSession(); setParams({ tab: null, order: null }); }} />;
+  if (!session) return <AuthCard notice={notice} onSignedIn={() => setSession(getSession())} />;
+  return <Dashboard key={`${session.user.id}-${version}`} session={getSession() || session} onSignOut={() => { clearSession(); setParams({ tab: null, order: null }); }} />;
 }
 
 /* ───────── Public order tracking ───────── */
