@@ -607,7 +607,7 @@ export function Footer({ rooms = [], pages = [] }) {
               <li><Link href="/journal">{x.journal}</Link></li>
               <li><Link href="/discover">{x.discover}</Link></li>
               <li><Link href="/corporate-orders">{x.corporate}</Link></li>
-              <li><Link href="/account">{x.track}</Link></li>
+              <li><Link href="/track">{x.track}</Link></li>
             </ul>
           </nav>
           <div className="ft-news">

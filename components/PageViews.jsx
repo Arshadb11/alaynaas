@@ -4,7 +4,8 @@ import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
-import { createOrder, getMyOrders, login, register } from '@/lib/api';
+import { createOrder } from '@/lib/api';
+import { getSession, getAddresses } from '@/lib/account';
 import { withCoupon } from '@/lib/coupon';
 import LinePrice from './LinePrice';
 import { track } from '@/lib/track';
@@ -140,19 +141,21 @@ export function CheckoutView() {
       setChecking(false);
     }
   }
+  // Signed-in customers: name, email, phone and default address come from their account
   useEffect(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('aly_user') || 'null');
-      const a = (JSON.parse(localStorage.getItem('aly_addresses') || '[]').find((x) => x.isDefault)) || null;
-      setF((p) => ({
-        ...p,
-        name: p.name || a?.name || u?.name || '',
-        email: p.email || u?.email || '',
-        phone: p.phone || a?.phone || (u?.phone || '').replace(/\D/g, '').slice(-9),
-        emirate: a ? a.emirate : p.emirate,
-        address: p.address || a?.line || '',
-      }));
-    } catch { /* no saved details */ }
+    const s = getSession();
+    if (!s) return;
+    const local9 = (v) => String(v || '').replace(/\D/g, '').slice(-9);
+    const fill = (u, a) => setF((p) => ({
+      ...p,
+      name: p.name || a?.name || u?.name || '',
+      email: p.email || u?.email || '',
+      phone: p.phone || local9(a?.phone || u?.phone),
+      emirate: a ? a.emirate : p.emirate,
+      address: p.address || a?.line || '',
+    }));
+    fill(s.user, null);
+    getAddresses().then((list) => fill(s.user, list.find((x) => x.is_default) || list[0])).catch(() => {});
   }, []);
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); if (errs[k]) setErrs({ ...errs, [k]: '' }); };
 
@@ -173,7 +176,7 @@ export function CheckoutView() {
         </ul>
         <div className="ck-actions">
           <Link href="/shop" className="btn">{t.cart.continue}</Link>
-          <Link href="/account" className="btn btn-line">{ar ? 'تتبّع طلبي' : 'Track my order'}</Link>
+          <Link href={getSession() ? `/account?order=${encodeURIComponent(done.order_number || done.id)}` : `/track?order=${encodeURIComponent(done.order_number || done.id)}`} className="btn btn-line">{ar ? 'تتبّع طلبي' : 'Track my order'}</Link>
         </div>
       </div>
     );
@@ -221,10 +224,6 @@ export function CheckoutView() {
         totals: withCoupon(totals, coupon),
       });
       track('purchase', { transaction_id: order.order_number || order.id, value: totals.total, items });
-      try {
-        const all = JSON.parse(localStorage.getItem('aly_orders') || '[]');
-        if (all[0]) { all[0] = { ...all[0], cart: items, meta: { name: f.name, phone: `+971 ${f.phone.replace(/\D/g, '').slice(-9)}`, emirate: EMIRATES_EN[f.emirate], line: f.address, payment: f.payment } }; localStorage.setItem('aly_orders', JSON.stringify(all)); }
-      } catch { /* history is best-effort */ }
       clearCart(); setDone(order); window.scrollTo({ top: 0 });
     } catch (err) { setApiErr(err.message); }
     setBusy(false);
@@ -321,257 +320,6 @@ export function CheckoutView() {
         </aside>
         <div className="ck-paybar"><button className="btn btn-block" disabled={busy}>{placeLabel}</button></div>
       </form>
-    </div>
-  );
-}
-
-const STATUS_AR = { pending: 'قيد المراجعة', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغى' };
-
-const readJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || ''); } catch { return d; } };
-const EMPTY_ADDR = { id: '', label: '', name: '', phone: '', emirate: 1, line: '', isDefault: false };
-
-/* ───────── Logged-in dashboard: overview, orders, addresses, profile, help ───────── */
-function AccountDash({ user, setUser, logout }) {
-  const { t, L, lang, money, addItem, settings, notify } = useApp();
-  const ar = lang === 'ar';
-  const x = (en, a2) => (ar ? a2 : en);
-  const [tab, setTab] = useState('overview');
-  const [orders, setOrders] = useState([]);
-  const [openId, setOpenId] = useState(null);
-  const [addrs, setAddrs] = useState([]);
-  const [edit, setEdit] = useState(null);
-  const [prof, setProf] = useState({ name: user.name || '', email: user.email || '', phone: user.phone || '' });
-
-  useEffect(() => { getMyOrders().then(setOrders).catch(() => {}); setAddrs(readJson('aly_addresses', [])); }, []);
-
-  const reorder = (o) => (o.cart || []).filter((i) => !i.samples).forEach((i) => addItem(
-    { id: i.productId, slug: i.slug, name: i.name, price: i.price, image: i.image, size: i.size },
-    i.qty,
-    i.variant ? { key: i.variant, label: i.size, price: i.price } : undefined
-  ));
-  const totalOf = (o) => Number(o.totals?.total || o.total || 0);
-  const stOf = (o) => String(o.status || 'processing').toLowerCase();
-  const stLabel = (st) => (ar ? (STATUS_AR[st] || st) : st);
-  const dateOf = (o) => {
-    const d = new Date(o.created_at || o.createdAt || o.date || '');
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(ar ? 'ar-AE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  };
-  const spent = orders.filter((o) => stOf(o) !== 'cancelled').reduce((n, o) => n + totalOf(o), 0);
-  const last = orders[0];
-
-  const saveAddrs = (list) => { setAddrs(list); localStorage.setItem('aly_addresses', JSON.stringify(list)); };
-  const submitAddr = (e) => {
-    e.preventDefault();
-    if (!edit.line.trim() || !edit.name.trim()) return;
-    let list = edit.id ? addrs.map((a2) => (a2.id === edit.id ? edit : a2)) : [...addrs, { ...edit, id: String(Date.now()) }];
-    if (edit.isDefault || list.length === 1) {
-      const keep = edit.id || list[list.length - 1].id;
-      list = list.map((a2) => ({ ...a2, isDefault: a2.id === keep }));
-    }
-    saveAddrs(list); setEdit(null); notify(x('Address saved', 'تم حفظ العنوان'));
-  };
-  const delAddr = (id) => saveAddrs(addrs.filter((a2) => a2.id !== id).map((a2, i, arr) => ({ ...a2, isDefault: a2.isDefault || (arr.length === 1 && i === 0) })));
-  const makeDefault = (id) => saveAddrs(addrs.map((a2) => ({ ...a2, isDefault: a2.id === id })));
-  const saveProfile = (e) => {
-    e.preventDefault();
-    const u = { ...user, name: prof.name.trim() || user.name, email: prof.email.trim() || user.email, phone: prof.phone.trim() };
-    localStorage.setItem('aly_user', JSON.stringify(u)); setUser(u); notify(x('Profile updated', 'تم تحديث الملف الشخصي'));
-  };
-
-  const tabs = [
-    ['overview', x('Overview', 'نظرة عامة')],
-    ['orders', t.account.orders],
-    ['addresses', x('Addresses', 'العناوين')],
-    ['profile', x('Profile', 'الملف الشخصي')],
-    ['help', x('Help', 'المساعدة')],
-  ];
-  const wa = String(settings?.whatsapp_number || '').replace(/\D/g, '');
-
-  const OrderCard = ({ o, full }) => {
-    const st = stOf(o);
-    const open = openId === (o.id || o.order_number);
-    return (
-      <div className="ac-order">
-        <div><small>{t.checkout.orderNo}</small><strong>{o.order_number || o.id}</strong>{dateOf(o) && <em className="ac-date">{dateOf(o)}</em>}</div>
-        <span className={`ac-badge s-${st}`}>{stLabel(st)}</span>
-        <strong className="ac-amt">{money(totalOf(o))}</strong>
-        {o.cart?.length > 0 && (
-          <div className="ac-lines">
-            <span>{o.cart.map((i) => `${i.qty}× ${L(i.name)}`).join(' · ')}</span>
-            <span className="ac-acts">
-              {full && <button type="button" className="ac-link" onClick={() => setOpenId(open ? null : (o.id || o.order_number))}>{open ? x('Hide details', 'إخفاء التفاصيل') : x('Details', 'التفاصيل')}</button>}
-              <button type="button" className="btn btn-line ac-reorder" onClick={() => reorder(o)}>{x('Reorder', 'اطلب مجدداً')}</button>
-            </span>
-          </div>
-        )}
-        {full && open && (
-          <div className="ac-detail">
-            {(o.cart || []).map((i) => (
-              <div className="ac-di" key={i.id}>
-                <span className="ac-diimg">{i.image && <Image src={i.image} alt="" fill sizes="56px" />}</span>
-                <span className="ac-dit"><strong>{L(i.name)}</strong>{i.size && <small>{i.size}</small>}</span>
-                <span>{i.qty} × {money(i.price)}</span>
-              </div>
-            ))}
-            {o.meta && (
-              <div className="ac-meta">
-                <div><small>{x('Delivery to', 'التوصيل إلى')}</small><p>{o.meta.name}<br />{o.meta.line}{o.meta.emirate ? `, ${o.meta.emirate}` : ''}<br /><bdi dir="ltr">{o.meta.phone}</bdi></p></div>
-                <div><small>{x('Payment', 'الدفع')}</small><p>{o.meta.payment === 'card' ? x('Credit / debit card', 'بطاقة ائتمان / خصم') : x('Cash on delivery', 'الدفع عند الاستلام')}</p></div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <div className="ck ac">
-      <div className="ac-hero">
-        <div><p className="ck-kicker">{t.account.welcome}</p><h1>{user.name}</h1><p className="ac-mail">{user.email}</p></div>
-        <button type="button" className="btn btn-line" onClick={logout}>{t.account.logout}</button>
-      </div>
-      <nav className="ac-nav" aria-label={x('Account sections', 'أقسام الحساب')}>
-        {tabs.map(([k, label]) => <button type="button" key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}
-      </nav>
-
-      {tab === 'overview' && (
-        <section className="ac-sec">
-          <div className="ac-stats">
-            <div><small>{x('Orders', 'الطلبات')}</small><strong>{orders.length}</strong></div>
-            <div><small>{x('Total spent', 'إجمالي المشتريات')}</small><strong>{money(spent)}</strong></div>
-            <div><small>{x('Latest order', 'آخر طلب')}</small><strong>{last ? stLabel(stOf(last)) : '—'}</strong></div>
-            <div><small>{x('Saved addresses', 'العناوين المحفوظة')}</small><strong>{addrs.length}</strong></div>
-          </div>
-          <h2>{x('Latest order', 'آخر طلب')}</h2>
-          {last ? <OrderCard o={last} /> : (
-            <div className="ac-none"><p>{t.account.noOrders}</p><Link href="/shop" className="btn">{t.cart.continue}</Link></div>
-          )}
-          <div className="ac-quick">
-            <Link href="/shop">{x('Continue shopping', 'متابعة التسوق')}</Link>
-            <Link href="/discover">{x('Find your scent', 'اكتشف عطرك')}</Link>
-            <Link href="/contact">{x('Contact us', 'تواصل معنا')}</Link>
-          </div>
-        </section>
-      )}
-
-      {tab === 'orders' && (
-        <section className="ac-sec">
-          <h2>{t.account.orders}</h2>
-          {orders.length === 0 ? (
-            <div className="ac-none"><p>{t.account.noOrders}</p><Link href="/shop" className="btn">{t.cart.continue}</Link></div>
-          ) : orders.map((o) => <OrderCard o={o} full key={o.id || o.order_number} />)}
-          <p className="ac-foot">{x('Orders placed on this device appear here.', 'تظهر هنا الطلبات التي تمت من هذا الجهاز.')}</p>
-        </section>
-      )}
-
-      {tab === 'addresses' && (
-        <section className="ac-sec">
-          <h2>{x('Delivery addresses', 'عناوين التوصيل')}</h2>
-          {!edit && (
-            <>
-              <div className="ac-addrs">
-                {addrs.map((a2) => (
-                  <div className={`ac-addr ${a2.isDefault ? 'def' : ''}`} key={a2.id}>
-                    {a2.isDefault && <span className="ac-tag">{x('Default', 'الافتراضي')}</span>}
-                    <strong>{a2.label || a2.name}</strong>
-                    <p>{a2.name}<br />{a2.line}, {t.emirates[a2.emirate]}<br /><bdi dir="ltr">+971 {a2.phone}</bdi></p>
-                    <div className="ac-acts">
-                      <button type="button" className="ac-link" onClick={() => setEdit(a2)}>{x('Edit', 'تعديل')}</button>
-                      {!a2.isDefault && <button type="button" className="ac-link" onClick={() => makeDefault(a2.id)}>{x('Make default', 'اجعله افتراضياً')}</button>}
-                      <button type="button" className="ac-link" onClick={() => delAddr(a2.id)}>{x('Remove', 'حذف')}</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {!addrs.length && <div className="ac-none"><p>{x('No saved addresses yet.', 'لا توجد عناوين محفوظة بعد.')}</p></div>}
-              <button type="button" className="btn btn-line ac-add" onClick={() => setEdit({ ...EMPTY_ADDR, name: user.name || '', phone: (user.phone || '').replace(/\D/g, '').slice(-9) })}>{x('Add an address', 'إضافة عنوان')}</button>
-            </>
-          )}
-          {edit && (
-            <form className="ac-form ac-aform" onSubmit={submitAddr}>
-              <Field label={x('Label (e.g. Home, Office)', 'التسمية (مثل: المنزل، العمل)')}><input className="inp" value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} /></Field>
-              <div className="ck-row2">
-                <Field label={t.checkout.name}><input className="inp" required value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-                <Field label={t.checkout.phone}><span className="phone-grp"><b dir="ltr">+971</b><input className="inp" dir="ltr" inputMode="tel" placeholder="5X XXX XXXX" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></span></Field>
-              </div>
-              <Field label={x('Emirate', 'الإمارة')}><span className="ck-select"><select className="inp" value={edit.emirate} onChange={(e) => setEdit({ ...edit, emirate: +e.target.value })}>{t.emirates.map((em, i) => <option key={i} value={i}>{em}</option>)}</select></span></Field>
-              <Field label={t.checkout.address}><textarea className="inp" rows={3} required value={edit.line} onChange={(e) => setEdit({ ...edit, line: e.target.value })} /></Field>
-              <label className="ac-check"><input type="checkbox" checked={!!edit.isDefault} onChange={(e) => setEdit({ ...edit, isDefault: e.target.checked })} />{x('Use as my default address', 'استخدمه كعنوان افتراضي')}</label>
-              <div className="ac-acts">
-                <button className="btn">{x('Save address', 'حفظ العنوان')}</button>
-                <button type="button" className="btn btn-line" onClick={() => setEdit(null)}>{x('Cancel', 'إلغاء')}</button>
-              </div>
-            </form>
-          )}
-          <p className="ac-foot">{x('Your default address is filled in for you at checkout.', 'يتم تعبئة عنوانك الافتراضي تلقائياً عند إتمام الطلب.')}</p>
-        </section>
-      )}
-
-      {tab === 'profile' && (
-        <section className="ac-sec">
-          <h2>{x('Your details', 'بياناتك')}</h2>
-          <form className="ac-form ac-pform" onSubmit={saveProfile}>
-            <Field label={t.account.name}><input className="inp" required value={prof.name} onChange={(e) => setProf({ ...prof, name: e.target.value })} /></Field>
-            <Field label={t.account.email}><input className="inp" type="email" required value={prof.email} onChange={(e) => setProf({ ...prof, email: e.target.value })} /></Field>
-            <Field label={t.checkout.phone}><span className="phone-grp"><b dir="ltr">+971</b><input className="inp" dir="ltr" inputMode="tel" placeholder="5X XXX XXXX" value={prof.phone} onChange={(e) => setProf({ ...prof, phone: e.target.value })} /></span></Field>
-            <div className="ac-acts"><button className="btn">{x('Save changes', 'حفظ التغييرات')}</button></div>
-          </form>
-        </section>
-      )}
-
-      {tab === 'help' && (
-        <section className="ac-sec">
-          <h2>{x('Need a hand?', 'تحتاج مساعدة؟')}</h2>
-          <div className="ac-help">
-            <Link href="/contact"><strong>{x('Contact us', 'تواصل معنا')}</strong><span>{x('Questions about an order or a fragrance.', 'أسئلة حول طلب أو عطر.')}</span></Link>
-            {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><strong>WhatsApp</strong><span>{x('Message us directly.', 'راسلنا مباشرة.')}</span></a>}
-            <Link href="/policies/shipping"><strong>{x('Shipping & delivery', 'الشحن والتوصيل')}</strong><span>{x('Times, fees and coverage.', 'المدة والرسوم والتغطية.')}</span></Link>
-            <Link href="/policies/refund"><strong>{x('Returns & refunds', 'الإرجاع والاسترداد')}</strong><span>{x('How a return or an exchange works.', 'كيف يتم الإرجاع أو الاستبدال.')}</span></Link>
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
-
-export function AccountView() {
-  const { t } = useApp();
-  const [user, setUser] = useState(null);
-  const [mode, setMode] = useState('login');
-  const [f, setF] = useState({ name: '', email: '', password: '' });
-  const [error, setError] = useState('');
-  useEffect(() => { const u = localStorage.getItem('aly_user'); if (u) setUser(JSON.parse(u)); }, []);
-  const submit = async (e) => {
-    e.preventDefault(); setError('');
-    try {
-      const res = await (mode === 'login' ? login(f) : register(f));
-      localStorage.setItem('aly_token', res.token);
-      localStorage.setItem('aly_user', JSON.stringify(res.user));
-      setUser(res.user);
-    } catch (err) { setError(err.message || t.account.error); }
-  };
-  const logout = () => { localStorage.removeItem('aly_token'); localStorage.removeItem('aly_user'); setUser(null); };
-
-  if (user) return <AccountDash user={user} setUser={setUser} logout={logout} />;
-  return (
-    <div className="ck ac-auth">
-      <div className="ac-card">
-        <h1>{t.account.title}</h1>
-        <p className="ck-lead">{t.account.loginSub}</p>
-        <div className="ac-tabs">
-          <button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>{t.account.login}</button>
-          <button type="button" className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>{t.account.register}</button>
-        </div>
-        <form className="ac-form" onSubmit={submit}>
-          {mode === 'register' && <Field label={t.account.name}><input className="inp" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>}
-          <Field label={t.account.email}><input type="email" className="inp" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-          <Field label={t.account.password}><input type="password" className="inp" required minLength={6} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-          {error && <p className="ck-err">{error}</p>}
-          <button className="btn btn-block">{mode === 'login' ? t.account.login : t.account.register}</button>
-        </form>
-        <TrustList />
-      </div>
     </div>
   );
 }
