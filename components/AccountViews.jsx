@@ -89,7 +89,7 @@ function Progress({ status }) {
   );
 }
 
-export function OrderDetail({ order: o, onBack }) {
+export function OrderDetail({ order: o, onBack, backLabel }) {
   const { money, settings } = useApp();
   const { ar, x } = useLang();
   const st = statusOf(o.status);
@@ -109,7 +109,7 @@ export function OrderDetail({ order: o, onBack }) {
     <article className="acx-od">
       {onBack && (
         <button type="button" className="acx-back" onClick={onBack}>
-          <span className="acx-flip"><Icon n="arrow" size={16} /></span>{x('All orders', 'كل الطلبات')}
+          <span className="acx-flip"><Icon n="arrow" size={16} /></span>{backLabel || x('All orders', 'كل الطلبات')}
         </button>
       )}
       <header className="acx-od-head">
@@ -635,7 +635,7 @@ export function TrackView() {
   if (order) {
     return (
       <div className="ck ac acx acx-trackpage">
-        <OrderDetail order={order} onBack={() => setOrder(null)} />
+        <OrderDetail order={order} onBack={() => setOrder(null)} backLabel={x('Track another order', 'تتبع طلباً آخر')} />
       </div>
     );
   }
