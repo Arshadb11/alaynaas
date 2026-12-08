@@ -11,6 +11,9 @@ import LinePrice from './LinePrice';
 import { track } from '@/lib/track';
 import { policies } from '@/lib/data';
 
+// Payment methods offered at checkout. Card is hidden until a payment gateway is connected
+// (the order API refuses card orders too); add 'card' back here once payments are live.
+const PAYMENT_OPTIONS = ['cod'];
 const EMIRATES_EN = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
 
 function Totals({ children, compact, couponSlot }) {
@@ -210,7 +213,7 @@ export function CheckoutView() {
       const order = await createOrder({
         customer: { name: f.name, email: f.email, phone: `+971${f.phone.replace(/\D/g, '').slice(-9)}` },
         address: { emirate: EMIRATES_EN[f.emirate], line: f.address },
-        notes: f.notes, payment: f.payment, currency: 'AED',
+        notes: f.notes, payment: f.payment, currency: 'AED', lang: lang === 'ar' ? 'ar' : 'en',
         items: items.filter((i) => !i.samples).map((i) => ({
           id: Number(i.productId || parseInt(i.id, 10)),
           qty: i.qty,
@@ -302,7 +305,7 @@ export function CheckoutView() {
           </fieldset>
           <fieldset><legend><i>3</i>{t.checkout.payment}</legend>
             <div className="ck-pay">
-              {['cod', 'card'].map((m) => (
+              {PAYMENT_OPTIONS.map((m) => (
                 <label key={m} className={`ck-opt ${f.payment === m ? 'on' : ''}`}>
                   <input type="radio" name="pay" checked={f.payment === m} onChange={() => setF({ ...f, payment: m })} />
                   <Icon n={m === 'cod' ? 'cash' : 'lock'} size={22} />

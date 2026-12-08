@@ -521,7 +521,7 @@ function Dashboard({ session, onSignOut }) {
 
 function AuthCard({ onSignedIn, notice }) {
   const { t } = useApp();
-  const { x } = useLang();
+  const { ar, x } = useLang();
   const [mode, setMode] = useState(() => (getParam('reset') ? 'reset' : 'login'));
   const [f, setF] = useState({ name: '', email: '', password: '', again: '' });
   const [busy, setBusy] = useState(false);
@@ -542,9 +542,9 @@ function AuthCard({ onSignedIn, notice }) {
     setBusy(true);
     try {
       if (mode === 'login') onSignedIn(await login({ email: f.email, password: f.password }));
-      else if (mode === 'register') onSignedIn(await register({ name: f.name, email: f.email, password: f.password }));
+      else if (mode === 'register') onSignedIn(await register({ name: f.name, email: f.email, password: f.password, lang: ar ? 'ar' : 'en' }));
       else if (mode === 'forgot') {
-        await forgotPassword(f.email);
+        await forgotPassword(f.email, ar ? 'ar' : 'en');
         setInfo(x('If an account exists for this email, we have sent a link to reset your password. It works for one hour.', 'إذا كان هناك حساب بهذا البريد، فقد أرسلنا رابطاً لإعادة تعيين كلمة المرور. الرابط صالح لساعة واحدة.'));
       } else if (mode === 'reset') {
         const s = await resetPassword(getParam('reset'), f.password);
