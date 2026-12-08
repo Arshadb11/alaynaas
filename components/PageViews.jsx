@@ -253,8 +253,9 @@ export function CheckoutView() {
       {couponErr && <p className="ck-coupon-err">{couponErr}</p>}
     </div>
   );
-  const summary = (
-    <Totals couponSlot={couponSlot}>
+  // Mobile shows the coupon field outside the collapsed summary, so the summary there leaves it out
+  const summaryFor = (slot) => (
+    <Totals couponSlot={slot}>
       <div className="ck-mini">
         {items.map((i) => (
           <div className="ck-ms" key={i.id}>
@@ -275,8 +276,12 @@ export function CheckoutView() {
         <Steps n={2} />
         <h1>{t.checkout.title}</h1>
       </div>
-      <button type="button" className="ck-toggle" onClick={() => setOpen(!open)}><span>{t.checkout.show}</span><strong>{money(payTotal)}</strong></button>
-      {open && <div className="ck-sum ck-sum-m">{summary}</div>}
+      <button type="button" className="ck-toggle" onClick={() => setOpen(!open)}><span>{t.checkout.show}</span><strong>{payTotal < totals.total && <s className="ck-toggle-was">{money(totals.total)}</s>}{money(payTotal)}</strong></button>
+      {open && <div className="ck-sum ck-sum-m">{summaryFor(null)}</div>}
+      <div className="ck-coupon-m">
+        <p className="ck-coupon-h">{ar ? 'هل لديك رمز قسيمة؟' : 'Have a coupon code?'}</p>
+        {couponSlot}
+      </div>
       <form className="ck-layout" onSubmit={submit} noValidate>
         <div className="ck-form">
           <fieldset><legend><i>1</i>{t.checkout.contact}</legend>
@@ -310,7 +315,7 @@ export function CheckoutView() {
         </div>
         <aside className="ck-sum ck-sticky">
           <h2>{t.checkout.summary}</h2>
-          {summary}
+          {summaryFor(couponSlot)}
           {(apiErr || Object.keys(errs).some((k) => errs[k])) && <p className="ck-err">{apiErr || t.checkout.fix}</p>}
           <button className="btn btn-block" disabled={busy}>{placeLabel}</button>
         </aside>
