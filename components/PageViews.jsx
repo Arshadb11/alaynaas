@@ -123,6 +123,7 @@ export function CheckoutView() {
   const { t, L, lang, items, totals, clearCart, money, coupon, couponErr, setCouponErr, applyCoupon: applyShared, removeCoupon } = useApp();
   const ar = lang === 'ar';
   const [f, setF] = useState({ name: '', email: '', phone: '', emirate: 1, address: '', notes: '', payment: 'cod' });
+  useEffect(() => { if (items.length) track('begin_checkout', { value: totals.total, items }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [apiErr, setApiErr] = useState('');

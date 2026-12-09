@@ -9,6 +9,7 @@ import { galleryOf } from './Gallery';
 import { galleryAlts } from '@/lib/alt';
 import { ShopProductCard } from './ShopCatalogView';
 import { getProductReviews } from '@/lib/api';
+import { track } from '@/lib/track';
 import { askHouse, productQa } from '@/lib/productQa';
 import { variantOpen, soldOutText } from '@/lib/variants';
 import ShareIcons from './ShareIcons';
@@ -115,6 +116,7 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
   const { t, L, lang, money, addItem, settings } = useApp();
   const isAr = lang === 'ar';
   const rating = usePdRating(product.slug);
+  useEffect(() => { track('view_item', { value: product.price, items: [{ id: product.id, productId: product.id, name: product.name, price: product.price }] }); }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const crumbCat = product.category_name || (product.category ? product.category.replace(/-/g, ' ') : '');
   const freeOver = Number(settings?.shipping_free_over) || 0;
   const feeAmt = Number(settings?.shipping_fee) || 0;

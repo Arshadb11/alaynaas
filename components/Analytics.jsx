@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useApp } from './Providers';
+import { insight, startLivePing } from '@/lib/insights';
 
 /* IDs are validated before they are placed in a script, so a bad setting can never inject code. */
 const clean = (v, re) => (typeof v === 'string' && re.test(v.trim()) ? v.trim() : '');
@@ -15,6 +16,9 @@ export default function Analytics() {
   const gtm = clean(settings.tracking_gtm_id, /^GTM-[A-Z0-9]{4,12}$/i);
   const px = clean(settings.tracking_meta_pixel_id, /^\d{5,20}$/);
   const first = useRef(true);
+
+  // First-party analytics: a page view per route, and a ping that keeps "visitors right now" live
+  useEffect(() => { insight('page_view'); startLivePing(); }, [pathname]);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }

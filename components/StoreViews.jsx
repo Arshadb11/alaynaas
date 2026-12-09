@@ -161,7 +161,7 @@ function EdpView({ product, next, products = [], journal = [] }) {
   const variant = product?.variants?.[vi];
   const price = variant ? variant.price : product?.price;
   const { showBar, heroRef, ctaRef } = useStickyBar(product);
-  useEffect(() => { if (product) track('view_item', { value: product.price, items: [{ id: product.id, name: product.name, price: product.price }] }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // view_item is sent by PdHero (shared by every product page)
 
   if (!product) return <div className="page wrap empty-state big"><h1 className="h-xl">{t.product.notFound}</h1><Link className="btn" href="/shop">{t.cart.continue}</Link></div>;
   const kicker = product.fragrance_family || [product.category_name, product.mood ? L(product.mood) : ''].filter(Boolean).join(' · ');
