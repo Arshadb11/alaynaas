@@ -6,6 +6,7 @@ import { useApp } from './Providers';
 import { Icon } from './Chrome';
 import { createOrder } from '@/lib/api';
 import { getSession, getAddresses } from '@/lib/account';
+import { saveCheckoutDraft, getDraftToken, setDraftToken } from '@/lib/checkoutDraft';
 import { withCoupon } from '@/lib/coupon';
 import LinePrice from './LinePrice';
 import { track } from '@/lib/track';
@@ -132,6 +133,14 @@ export function CheckoutView() {
   const [couponInput, setCouponInput] = useState('');
   const [checking, setChecking] = useState(false);
   const phoneFull = () => (f.phone.replace(/\D/g, '') ? `+971${f.phone.replace(/\D/g, '').slice(-9)}` : '');
+  // Abandoned-cart draft: saved (debounced) once a valid email or a full mobile number is typed
+  useEffect(() => {
+    const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim());
+    const okPhone = f.phone.replace(/\D/g, '').length >= 9;
+    if (!items.length || (!okEmail && !okPhone) || done) return undefined;
+    const t = setTimeout(() => saveCheckoutDraft({ name: f.name.trim(), email: okEmail ? f.email.trim() : '', phone: okPhone ? phoneFull() : '', lang: ar ? 'ar' : 'en', items }), 1500);
+    return () => clearTimeout(t);
+  }, [f.name, f.email, f.phone, items]); // eslint-disable-line react-hooks/exhaustive-deps
   async function applyCoupon(code = couponInput) {
     const c = String(code || '').trim().toUpperCase();
     if (!c) return;
@@ -225,10 +234,11 @@ export function CheckoutView() {
         // Free Atelier samples: the server rebuilds the six lines from the result code
         atelier_samples: items.find((i) => i.samples)?.samples || undefined,
         coupon_code: coupon?.code || undefined,
+        draft_token: getDraftToken() || undefined,
         totals: withCoupon(totals, coupon),
       });
       track('purchase', { transaction_id: order.order_number || order.id, value: totals.total, items });
-      clearCart(); setDone(order); window.scrollTo({ top: 0 });
+      setDraftToken(''); clearCart(); setDone(order); window.scrollTo({ top: 0 });
     } catch (err) { setApiErr(err.message); }
     setBusy(false);
   };

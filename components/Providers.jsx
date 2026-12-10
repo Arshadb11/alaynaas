@@ -4,6 +4,7 @@ import { dict, SHIPPING_FEE, SHIPPING_FREE_OVER } from '@/lib/i18n';
 import { track } from '@/lib/track';
 import { pickVariant } from '@/lib/variants';
 import { checkCoupon } from '@/lib/api';
+import { loadCheckoutDraft, setDraftToken } from '@/lib/checkoutDraft';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -32,6 +33,25 @@ export default function Providers({ initialLang, settings = {}, children }) {
     try { localStorage.removeItem('aly_ritual'); } catch {} // the retired Crown Ritual discount
     setReady(true);
   }, []);
+  // "Complete your order" link from an abandoned-cart reminder: ?restore=<token> puts that bag back
+  useEffect(() => {
+    if (!ready) return;
+    const u = new URL(window.location.href);
+    const token = u.searchParams.get('restore');
+    if (!token) return;
+    u.searchParams.delete('restore');
+    window.history.replaceState(null, '', u.pathname + u.search);
+    loadCheckoutDraft(token).then((d) => {
+      if (!d || !d.items?.length) return;
+      setItems((prev) => {
+        const next = [...prev];
+        d.items.forEach((it) => { const i = next.findIndex((x) => x.id === it.id); if (i >= 0) next[i] = { ...next[i], qty: Math.max(next[i].qty, it.qty) }; else next.push(it); });
+        return next;
+      });
+      if (d.status === 'open') setDraftToken(token);
+      setDrawer(true);
+    });
+  }, [ready]);
   useEffect(() => { if (ready) localStorage.setItem('aly_cart', JSON.stringify(items)); }, [items, ready]);
   useEffect(() => { document.body.style.overflow = drawer || menu ? 'hidden' : ''; }, [drawer, menu]);
 
