@@ -13808,6 +13808,8 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 .atl-opt.is-free{background:linear-gradient(180deg,#1d3025,#0d1611);color:#f4efe5}
 .atl-opt.is-free > p:not(.atl-opt-k){color:#cfc6b4}
 .atl-opt.is-free .btn{position:relative;margin-top:auto}
+.atl-opt.is-free .btn:not(:disabled){background:#f4efe5;color:#15231b;border-color:#f4efe5}
+.atl-opt.is-free .btn:not(:disabled):hover{background:#fff;border-color:#fff}
 .atl-opt-price{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-block:1px solid rgba(184,147,90,.3);font-size:14px}
 .atl-opt-price b{font-weight:500;color:#f4efe5}
 .atl-opt-note{font-size:14px;color:#cfc6b4;position:relative}
