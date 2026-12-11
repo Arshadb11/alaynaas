@@ -13786,9 +13786,9 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 }
 
 /* ===================== Atelier: six samples, then free samples or full sizes ===================== */
-.atl-fan-card{transform:rotate(calc((var(--n) - 3.5) * 8deg)) translateX(calc((var(--n) - 3.5) * 19%))}
+.atl-fan-card{transform:rotate(calc((var(--n) - 3) * 9deg)) translateX(calc((var(--n) - 3) * 21%))}
 .atl-shuffle span{animation-name:atlShuffle6}
-@keyframes atlShuffle6{0%,100%{transform:translateX(0) rotate(0)}30%{transform:translateX(calc((var(--i) - 2.5) * 24px)) rotate(calc((var(--i) - 2.5) * 6deg))}60%{transform:translateY(-8px) rotate(0)}}
+@keyframes atlShuffle6{0%,100%{transform:translateX(0) rotate(0)}30%{transform:translateX(calc((var(--i) - 2) * 26px)) rotate(calc((var(--i) - 2) * 7deg))}60%{transform:translateY(-8px) rotate(0)}}
 
 .atl-set-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;max-width:900px;margin:0 auto}
 .atl-flip-in{aspect-ratio:4/6}
@@ -13821,12 +13821,14 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 .atl-opt.is-free .atl-claim-row{grid-template-columns:1fr}
 .atl-opt.is-free .atl-claim-form,.atl-opt.is-free .atl-claimed{position:relative}
 
-.atl-sizes{list-style:none;margin:10px 0 0;padding:0;animation:atlFade .5s var(--ease)}
+.atl-sizes{display:block;list-style:none;margin:10px 0 0;padding:0;animation:atlFade .5s var(--ease)}
 .atl-sizes li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--atl-line)}
 .atl-sizes-name{font-size:15px;color:var(--atl-ink)}
 .atl-sizes-opts{display:flex;flex-wrap:wrap;gap:8px}
-.atl-size{font:inherit;display:inline-flex;gap:8px;align-items:baseline;padding:8px 12px;border:1px solid var(--atl-line);background:0 0;color:var(--atl-ink);cursor:pointer;font-size:13px;transition:border-color .2s}
-.atl-size:hover{border-color:var(--atl-ink)}
+/* .atl-sizes .atl-size beats the older ".atl-sizes button" rule (white text for a dark panel) */
+.atl-sizes .atl-size{font:inherit;display:inline-flex;flex-direction:row;gap:8px;align-items:baseline;padding:8px 12px;border:1px solid var(--atl-line);background:0 0;color:var(--atl-ink);cursor:pointer;font-size:13px;transition:border-color .2s}
+.atl-sizes .atl-size span{font-size:13px;color:var(--atl-soft)}
+.atl-sizes .atl-size:hover{border-color:var(--atl-ink)}
 .atl-size b{font-weight:500;letter-spacing:.06em}
 .atl-size:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
 

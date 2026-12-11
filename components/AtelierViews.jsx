@@ -8,7 +8,7 @@ import { composeAtelier, claimAtelier } from '@/lib/api';
 
 /*
  * THE ATELIER: a short scent game for the website and for events.
- * Six quick questions; the API reads the answers and picks six samples, any mix that fits:
+ * Six quick questions; the API reads the answers and picks five 2ml perfume samples:
  * 2ml perfume vials (perfumes only). The result shows samples,
  * never full products, and offers two ways on: the free samples (delivery only, through checkout)
  * or the full size / 10ml of the products behind them.
@@ -140,8 +140,8 @@ export function AtelierComposer() {
 
   const s = STEPS[step];
   const L = isAr
-    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك ست عينات عطر بحجم 2 مل تشبهك. العينات مجانية، وتدفع رسوم التوصيل فقط. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٦ عينات مجانية'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عيناتي', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عيناتك الست…', 'نجهّز القوارير…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', mystery: '؟' }
-    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick six 2ml perfume samples that suit you. The samples are free, you only pay delivery. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '6 free samples'], back: 'Back', next: 'Next', reveal: 'Reveal my samples', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your six samples…', 'Filling the vials…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', mystery: '?' };
+    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك خمس عينات عطر بحجم 2 مل تشبهك، هدية منا. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٥ عينات مجانية'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عيناتي', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عيناتك الخمس…', 'نجهّز القوارير…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', mystery: '؟' }
+    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick five 2ml perfume samples that suit you, complimentary. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '5 free samples'], back: 'Back', next: 'Next', reveal: 'Reveal my samples', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your five samples…', 'Filling the vials…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', mystery: '?' };
 
   const enabled = settings.atelier_enabled !== false;
 
@@ -188,7 +188,7 @@ export function AtelierComposer() {
   if (busy) {
     return (
       <div className="atl atl-busy" aria-live="polite">
-        <div className="atl-shuffle" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ '--i': i }} />)}</div>
+        <div className="atl-shuffle" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ '--i': i }} />)}</div>
         <p className="atl-kicker">{L.kicker}</p>
         <p className="atl-phase">{L.phases[phase]}</p>
       </div>
@@ -207,7 +207,7 @@ export function AtelierComposer() {
         </div>
         <div className="atl-intro-art" aria-hidden="true">
           <div className="atl-fan">
-            {[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="atl-fan-card" style={{ '--n': n }}><em>{L.sample}</em><b>{L.mystery}</b></span>)}
+            {[1, 2, 3, 4, 5].map((n) => <span key={n} className="atl-fan-card" style={{ '--n': n }}><em>{L.sample}</em><b>{L.mystery}</b></span>)}
           </div>
         </div>
       </div>
@@ -364,7 +364,7 @@ function FullSizes({ samples, isAr, money, addItem }) {
   );
 }
 
-/* ───────────── Result: six samples, then free samples (pay delivery) or full sizes ───────────── */
+/* ───────────── Result: five samples, then free samples (delivery at checkout) or full sizes ───────────── */
 export function AtelierResult({ creation }) {
   const { lang, settings = {}, money, addItem, addSamples, items } = useApp();
   const isAr = lang === 'ar';
@@ -374,7 +374,6 @@ export function AtelierResult({ creation }) {
   const pk = (o) => (o ? (isAr ? o.ar : o.en) : '');
   const samples = creation.samples || [];
   const offer = isAr ? settings.atelier_gift_ar : settings.atelier_gift_en;
-  const delivery = Number(settings.atelier_samples_delivery ?? 18); // free samples only: Admin > Storefront > Atelier
   const [deep, light] = TONES[f.tone] || TONES.amber;
 
   const [mine, setMine] = useState(false);
@@ -405,8 +404,8 @@ export function AtelierResult({ creation }) {
   useIdle(event && allOpen, IDLE_MS, nextGuest);
 
   const L = isAr
-    ? { kicker: 'عيناتك من الأتيليه', yours: 'عيناتك الست', sample: 'عينة', tap: 'اضغط لتكشف', character: 'الطابع', choose: 'كيف تريد عطورك؟', freeK: 'عينات مجانية', freeH: 'جرّبها في البيت', freeP: 'العينات الست مجانية بالكامل، وتدفع رسوم التوصيل فقط.', delivery: 'التوصيل', freeBtn: 'احصل على عيناتي المجانية', inBag: 'عيناتك في السلة: أكمل الطلب', ordered: 'تم طلب عينات هذه النتيجة. العب مرة أخرى لمجموعة جديدة.', fullK: 'الحجم الكامل أو 10 مل', fullH: 'وقعت في حب أحدها؟', fullP: 'اطلب العطر الذي أحببته بحجمه الكامل أو بحجم 10 مل.', fullBtn: 'اختر الأحجام', hide: 'إخفاء الأحجام', standK: 'في جناحنا', standH: 'استلم عيناتك الآن', standP: 'اترك اسمك ورقم واتساب، وسيسلّمك فريقنا العينات الست فورًا.', name: 'الاسم', phone: 'رقم واتساب', claim: 'استلم عيناتي', sending: 'جارٍ الإرسال…', claimErr: 'تعذّر الإرسال، تحقق من الاسم والرقم وحاول مرة أخرى.', doneH: 'تم! عيناتك محجوزة', doneP: 'أرِ هذه الشاشة لفريقنا وسيسلّمك عيناتك الآن.', code: 'رمزك', next: 'الضيف التالي', share: 'شارك الرابط', copied: 'تم نسخ الرابط', story: 'احفظ صورة للقصص', saving: 'جارٍ التحضير…', again: 'العب مرة أخرى', own: 'العب لعبة العطور', empty: 'نجهّز مجموعتك قريبًا. اكتشف مجموعتنا في الأثناء.', shop: 'تسوّق المجموعة', setName: 'عينات الأتيليه', setSize: '٦ عينات مجانية' }
-    : { kicker: 'Your Atelier samples', yours: 'Your six samples', sample: 'Sample', tap: 'Tap to reveal', character: 'Character', choose: 'How would you like them?', freeK: 'Free samples', freeH: 'Try them at home', freeP: 'All six samples are completely free. You only pay for delivery.', delivery: 'Delivery', freeBtn: 'Get my free samples', inBag: 'Your samples are in your bag: check out', ordered: 'The samples of this result were already ordered. Play again for a new set.', fullK: 'Full size or 10ml', fullH: 'Already in love with one?', fullP: 'Order the perfume you loved in its full size or a 10ml travel size.', fullBtn: 'Choose sizes', hide: 'Hide sizes', standK: 'At our stand', standH: 'Collect your samples now', standP: 'Leave your name and WhatsApp and our team hands you all six samples right away.', name: 'Name', phone: 'WhatsApp number', claim: 'Collect my samples', sending: 'Sending…', claimErr: 'Could not send. Check your name and number and try again.', doneH: 'Done! Your samples are reserved', doneP: 'Show this screen to our team and they will hand you your samples now.', code: 'Your code', next: 'Next guest', share: 'Share link', copied: 'Link copied', story: 'Save image for Stories', saving: 'Preparing…', again: 'Play again', own: 'Play the scent game', empty: 'Your set is being prepared. Meanwhile, discover the collection.', shop: 'Shop the collection', setName: 'Atelier samples', setSize: '6 free samples' };
+    ? { kicker: 'عيناتك من الأتيليه', yours: 'عيناتك الخمس', sample: 'عينة', tap: 'اضغط لتكشف', character: 'الطابع', choose: 'كيف تريد عطورك؟', freeK: 'عينات مجانية', freeH: 'جرّبها في البيت', freeP: 'العينات الخمس هدية منا، اطلبها وجرّبها في البيت.', delivery: 'التوصيل', freeBtn: 'احصل على عيناتي المجانية', inBag: 'عيناتك في السلة: أكمل الطلب', ordered: 'تم طلب عينات هذه النتيجة. العب مرة أخرى لمجموعة جديدة.', fullK: 'الحجم الكامل أو 10 مل', fullH: 'وقعت في حب أحدها؟', fullP: 'اطلب العطر الذي أحببته بحجمه الكامل أو بحجم 10 مل.', fullBtn: 'اختر الأحجام', hide: 'إخفاء الأحجام', standK: 'في جناحنا', standH: 'استلم عيناتك الآن', standP: 'اترك اسمك ورقم واتساب، وسيسلّمك فريقنا العينات الخمس فورًا.', name: 'الاسم', phone: 'رقم واتساب', claim: 'استلم عيناتي', sending: 'جارٍ الإرسال…', claimErr: 'تعذّر الإرسال، تحقق من الاسم والرقم وحاول مرة أخرى.', doneH: 'تم! عيناتك محجوزة', doneP: 'أرِ هذه الشاشة لفريقنا وسيسلّمك عيناتك الآن.', code: 'رمزك', next: 'الضيف التالي', share: 'شارك الرابط', copied: 'تم نسخ الرابط', story: 'احفظ صورة للقصص', saving: 'جارٍ التحضير…', again: 'العب مرة أخرى', own: 'العب لعبة العطور', empty: 'نجهّز مجموعتك قريبًا. اكتشف مجموعتنا في الأثناء.', shop: 'تسوّق المجموعة', setName: 'عينات الأتيليه', setSize: '٥ عينات مجانية' }
+    : { kicker: 'Your Atelier samples', yours: 'Your five samples', sample: 'Sample', tap: 'Tap to reveal', character: 'Character', choose: 'How would you like them?', freeK: 'Free samples', freeH: 'Try them at home', freeP: 'All five samples are complimentary. Order them and try them at home.', delivery: 'Delivery', freeBtn: 'Get my free samples', inBag: 'Your samples are in your bag: check out', ordered: 'The samples of this result were already ordered. Play again for a new set.', fullK: 'Full size or 10ml', fullH: 'Already in love with one?', fullP: 'Order the perfume you loved in its full size or a 10ml travel size.', fullBtn: 'Choose sizes', hide: 'Hide sizes', standK: 'At our stand', standH: 'Collect your samples now', standP: 'Leave your name and WhatsApp and our team hands you all five samples right away.', name: 'Name', phone: 'WhatsApp number', claim: 'Collect my samples', sending: 'Sending…', claimErr: 'Could not send. Check your name and number and try again.', doneH: 'Done! Your samples are reserved', doneP: 'Show this screen to our team and they will hand you your samples now.', code: 'Your code', next: 'Next guest', share: 'Share link', copied: 'Link copied', story: 'Save image for Stories', saving: 'Preparing…', again: 'Play again', own: 'Play the scent game', empty: 'Your set is being prepared. Meanwhile, discover the collection.', shop: 'Shop the collection', setName: 'Atelier samples', setSize: '5 free samples' };
 
   const pname = (p) => (isAr ? p.name_ar || p.name : p.name);
   const kitInBag = items.some((i) => i.samples === creation.code);
@@ -505,8 +504,7 @@ export function AtelierResult({ creation }) {
                     <h3>{L.freeH}</h3>
                     <p>{offer || L.freeP}</p>
                     <p className="atl-opt-price">
-                      <span><b dir="ltr">6 ×</b> {isAr ? 'مجانًا' : 'free'}</span>
-                      {delivery > 0 && <span>{L.delivery} <b>{money(delivery)}</b></span>}
+                      <span><b dir="ltr">{samples.length} ×</b> {isAr ? 'عينة 2 مل مجانًا' : '2ml sample, free'}</span>
                     </p>
                     {creation.samples_ordered
                       ? <p className="atl-opt-note">{L.ordered}</p>
