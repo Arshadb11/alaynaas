@@ -13824,7 +13824,11 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 .atl-sizes-panel{margin-top:18px;background:#fff;border:1px solid var(--atl-line);padding:clamp(14px,2.6vw,26px) clamp(18px,3vw,30px)}
 .atl-sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;list-style:none;margin:0;padding:0;animation:atlFade .5s var(--ease)}
 @media(max-width:680px){.atl-sizes{grid-template-columns:1fr}}
-.atl-sizes li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--atl-line)}
+.atl-sizes li{display:flex;flex-direction:row;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--atl-line)}
+.atl-sizes-thumb{flex:none;width:64px;height:64px;background:#f4f1ea;border:1px solid var(--atl-line);overflow:hidden;display:block}
+.atl-sizes-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s var(--ease)}
+.atl-sizes li:hover .atl-sizes-thumb img{transform:scale(1.05)}
+.atl-sizes-body{display:flex;flex-direction:column;gap:8px;min-width:0}
 .atl-sizes-name{font-size:15px;color:var(--atl-ink)}
 .atl-sizes-opts{display:flex;flex-wrap:wrap;gap:8px}
 /* .atl-sizes .atl-size beats the older ".atl-sizes button" rule (white text for a dark panel) */

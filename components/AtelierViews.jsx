@@ -344,6 +344,10 @@ function FullSizes({ samples, isAr, money, addItem }) {
         const sizes = (p.variants || []).length ? p.variants : (p.price ? [{ key: p.size || 'std', label: p.size || '', price: p.price }] : []);
         return (
           <li key={p.id}>
+            <Link href={`/fragrance/${p.slug}`} className="atl-sizes-thumb" tabIndex={-1} aria-hidden="true">
+              {p.image ? <img src={p.image} alt="" loading="lazy" /> : null}
+            </Link>
+            <span className="atl-sizes-body">
             <Link href={`/fragrance/${p.slug}`} className="atl-sizes-name">{pname(p)}</Link>
             <span className="atl-sizes-opts">
               {sizes.length ? sizes.map((v) => {
@@ -356,6 +360,7 @@ function FullSizes({ samples, isAr, money, addItem }) {
                   </button>
                 );
               }) : <Link href={`/fragrance/${p.slug}`} className="tlink">{isAr ? 'التفاصيل' : 'Details'}</Link>}
+            </span>
             </span>
           </li>
         );
