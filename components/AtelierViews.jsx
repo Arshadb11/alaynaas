@@ -516,10 +516,11 @@ export function AtelierResult({ creation }) {
                 <p className="atl-opt-k">{L.fullK}</p>
                 <h3>{L.fullH}</h3>
                 <p>{L.fullP}</p>
-                <button type="button" className="btn btn-block" aria-expanded={showSizes} onClick={() => setShowSizes((v) => !v)}>{showSizes ? L.hide : L.fullBtn}</button>
-                {showSizes && <FullSizes samples={samples} isAr={isAr} money={money} addItem={addItem} />}
+                <button type="button" className="btn btn-block" aria-expanded={showSizes} aria-controls="atl-sizes-panel" onClick={() => setShowSizes((v) => !v)}>{showSizes ? L.hide : L.fullBtn}</button>
               </div>
             </div>
+            {/* Full width under both options, so opening it never stretches the free-samples box */}
+            {showSizes && <div id="atl-sizes-panel" className="atl-sizes-panel"><FullSizes samples={samples} isAr={isAr} money={money} addItem={addItem} /></div>}
           </section>
         </>
       )}

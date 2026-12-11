@@ -13821,7 +13821,9 @@ html[dir=rtl] .atl-flip.is-open .atl-flip-in{transform:rotateY(-180deg)}
 .atl-opt.is-free .atl-claim-row{grid-template-columns:1fr}
 .atl-opt.is-free .atl-claim-form,.atl-opt.is-free .atl-claimed{position:relative}
 
-.atl-sizes{display:block;list-style:none;margin:10px 0 0;padding:0;animation:atlFade .5s var(--ease)}
+.atl-sizes-panel{margin-top:18px;background:#fff;border:1px solid var(--atl-line);padding:clamp(14px,2.6vw,26px) clamp(18px,3vw,30px)}
+.atl-sizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;list-style:none;margin:0;padding:0;animation:atlFade .5s var(--ease)}
+@media(max-width:680px){.atl-sizes{grid-template-columns:1fr}}
 .atl-sizes li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--atl-line)}
 .atl-sizes-name{font-size:15px;color:var(--atl-ink)}
 .atl-sizes-opts{display:flex;flex-wrap:wrap;gap:8px}
