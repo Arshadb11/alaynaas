@@ -9,7 +9,7 @@ import { composeAtelier, claimAtelier } from '@/lib/api';
 /*
  * THE ATELIER: a short scent game for the website and for events.
  * Six quick questions; the API reads the answers and picks six samples, any mix that fits:
- * 2ml perfume vials, one piece of bakhoor or two pieces of oud ma'attar. The result shows samples,
+ * 2ml perfume vials (perfumes only). The result shows samples,
  * never full products, and offers two ways on: the free samples (delivery only, through checkout)
  * or the full size / 10ml of the products behind them.
  * The question keys must match the API engine (server/src/services/atelier.engine.js).
@@ -140,8 +140,8 @@ export function AtelierComposer() {
 
   const s = STEPS[step];
   const L = isAr
-    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك ست عينات تشبهك: قوارير عطر بحجم 2 مل، أو بخور، أو معطّر عود. العينات مجانية، وتدفع رسوم التوصيل فقط. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٦ عينات مجانية'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عيناتي', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عيناتك الست…', 'نجهّز القوارير…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', mystery: '؟' }
-    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick six samples that suit you: 2ml perfume vials, bakhoor or oud ma’attar. The samples are free, you only pay delivery. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '6 free samples'], back: 'Back', next: 'Next', reveal: 'Reveal my samples', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your six samples…', 'Filling the vials…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', mystery: '?' };
+    ? { kicker: 'الأتيليه', title: 'لعبة العطور', lead: 'ست أسئلة سريعة، ونقرأ إجاباتك لنختار لك ست عينات عطر بحجم 2 مل تشبهك. العينات مجانية، وتدفع رسوم التوصيل فقط. لا إجابات خاطئة، فقط اختر ما يشبهك.', start: 'لنبدأ', meta: ['دقيقة واحدة', '٦ أسئلة', '٦ عينات مجانية'], back: 'رجوع', next: 'التالي', reveal: 'اكشف عيناتي', skip: 'تخطَّ', of: 'من', phases: ['نقرأ إجاباتك…', 'نتجوّل بين المجموعة…', 'نختار عيناتك الست…', 'نجهّز القوارير…'], err: 'تعذّر تجهيز مجموعتك، حاول مرة أخرى.', sample: 'عينة', mystery: '؟' }
+    : { kicker: 'The Atelier', title: 'The Scent Game', lead: 'Six quick questions. We read your answers and pick six 2ml perfume samples that suit you. The samples are free, you only pay delivery. No wrong answers, just choose what feels like you.', start: 'Let’s play', meta: ['1 minute', '6 questions', '6 free samples'], back: 'Back', next: 'Next', reveal: 'Reveal my samples', skip: 'Skip', of: 'of', phases: ['Reading your answers…', 'Walking through the collection…', 'Picking your six samples…', 'Filling the vials…'], err: 'Could not prepare your set. Please try again.', sample: 'Sample', mystery: '?' };
 
   const enabled = settings.atelier_enabled !== false;
 
@@ -296,7 +296,6 @@ async function storyImage({ name, code, lines, isAr }) {
     text(ln.v, y + 62, 52, '#f4efe5', 400);
     y += 168;
   });
-  text(`N° ${code}`, 1680, 32, '#b8935a', 500, 6);
   text('alaynaas.com/atelier', 1745, 34, '#cfc6b4', 400, 2);
   return new Promise((r) => c.toBlob(r, 'image/png'));
 }
@@ -375,7 +374,7 @@ export function AtelierResult({ creation }) {
   const pk = (o) => (o ? (isAr ? o.ar : o.en) : '');
   const samples = creation.samples || [];
   const offer = isAr ? settings.atelier_gift_ar : settings.atelier_gift_en;
-  const delivery = Number(settings.shipping_fee);
+  const delivery = Number(settings.atelier_samples_delivery ?? 18); // free samples only: Admin > Storefront > Atelier
   const [deep, light] = TONES[f.tone] || TONES.amber;
 
   const [mine, setMine] = useState(false);
@@ -473,7 +472,7 @@ export function AtelierResult({ creation }) {
   return (
     <div className={`atl atl-res atl-game${event ? ' is-event' : ''}`} style={{ '--t1': deep, '--t2': light }}>
       <section className="atl-set-head">
-        <p className="atl-kicker">{L.kicker} · <span dir="ltr">{creation.code}</span></p>
+        <p className="atl-kicker">{L.kicker}</p>
         <h1>{pk(f.name)}</h1>
         <p className="atl-alt" dir={isAr ? 'ltr' : 'rtl'}>{isAr ? f.name.en : f.name.ar}</p>
         <p className="atl-story">{pk(creation.story)}</p>

@@ -152,7 +152,10 @@ export default function Providers({ initialLang, settings = {}, children }) {
   const totals = useMemo(() => {
     const count = items.reduce((s, i) => s + i.qty, 0);
     const subtotal = items.reduce((s, i) => s + i.qty * i.price, 0);
-    const shipping = items.length === 0 || subtotal >= shippingFreeOver ? 0 : shippingFee;
+    const samplesOnly = items.length > 0 && items.every((i) => i.samples);
+    const shipping = items.length === 0 ? 0
+      : samplesOnly ? Number(settings?.atelier_samples_delivery ?? 18) // Admin > Storefront > Atelier
+        : subtotal >= shippingFreeOver ? 0 : shippingFee;
     return {
       count,
       subtotal,
@@ -161,7 +164,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
       freeLeft: Math.max(0, shippingFreeOver - subtotal),
       freeProgress: Math.min(1, subtotal / shippingFreeOver),
     };
-  }, [items, shippingFee, shippingFreeOver]);
+  }, [items, shippingFee, shippingFreeOver, settings?.atelier_samples_delivery]);
 
   if (settings?.maintenance_mode) {
     return (
