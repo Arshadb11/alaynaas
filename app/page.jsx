@@ -1,4 +1,5 @@
 import { HomeView } from '@/components/StoreViews';
+import { lean, leanProduct } from '@/lib/lean';
 import { getProducts, getCategories, getFragranceFamilies, getFeaturedReviews } from '@/lib/api';
 import { buildMeta, siteSeo, getLang, ldJson, absUrl, SITE_URL } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/api';
@@ -38,7 +39,7 @@ export default async function Home() {
   return (
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(o) }} />)}
-      <HomeView products={showcaseProducts.length > 0 ? showcaseProducts : products} allProducts={products} categories={categories} families={families} reviews={reviews} />
+      <HomeView products={lean(showcaseProducts.length > 0 ? showcaseProducts : products)} allProducts={lean(products)} categories={categories} families={families} reviews={reviews} />
     </>
   );
 }

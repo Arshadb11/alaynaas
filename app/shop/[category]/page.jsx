@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
+import { lean, leanProduct } from '@/lib/lean';
 import { CategoryView } from '@/components/HouseViews';
 import { getProducts, getCategories, getStoreSettings } from '@/lib/api';
 import { buildMeta, getLang, ldJson, breadcrumbLd, absUrl, SITE_URL } from '@/lib/seo';
@@ -66,7 +67,7 @@ export default async function Page({ params }) {
   return (
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(o) }} />)}
-      <CategoryView category={c} products={products} categories={categories} seo={seo} />
+      <CategoryView category={c} products={lean(products)} categories={categories} seo={seo} />
     </>
   );
 }

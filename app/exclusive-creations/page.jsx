@@ -1,4 +1,5 @@
 import { buildMeta, getLang, ldJson, breadcrumbLd, SITE_URL, absUrl } from '@/lib/seo';
+import { lean, leanProduct } from '@/lib/lean';
 import { notFound } from 'next/navigation';
 import { NicheView } from '@/components/HouseViews';
 import { getProducts, getCategories } from '@/lib/api';
@@ -65,7 +66,7 @@ export default async function Page() {
   return (
     <>
       {graph.map((g, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(g) }} />)}
-      <NicheView category={c} products={products} categories={categories} />
+      <NicheView category={c} products={lean(products)} categories={categories} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { lean, leanProduct } from '@/lib/lean';
 import { FragranceView } from '@/components/StoreViews';
 import { getProduct, getProducts, getProductReviews, getStoreSettings, getJournal } from '@/lib/api';
 import { entriesForProduct } from '@/lib/related';
@@ -184,7 +185,7 @@ export default async function Page({ params, searchParams }) {
           ])) }}
         />
       )}
-      <FragranceView key={slug} initialSize={initialSize} product={product} products={all} next={next} journal={product ? entriesForProduct(product, journalAll) : []} />
+      <FragranceView key={slug} initialSize={initialSize} product={product} products={lean(all)} next={leanProduct(next)} journal={product ? entriesForProduct(product, journalAll) : []} />
     </>
   );
 }

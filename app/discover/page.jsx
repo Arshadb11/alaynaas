@@ -1,4 +1,5 @@
 import { buildMeta } from '@/lib/seo';
+import { lean, leanProduct } from '@/lib/lean';
 import { DiscoverView } from '@/components/DiscoverView';
 import { getProducts, getCategories, getFragranceFamilies } from '@/lib/api';
 
@@ -12,5 +13,5 @@ export async function generateMetadata() {
 
 export default async function Page() {
   const [products, categories, families] = await Promise.all([getProducts(), getCategories(), getFragranceFamilies()]);
-  return <DiscoverView products={products} categories={categories} families={families} />;
+  return <DiscoverView products={lean(products)} categories={categories} families={families} />;
 }

@@ -1,4 +1,5 @@
 import { ShopCatalogView } from '@/components/ShopCatalogView';
+import { lean, leanProduct } from '@/lib/lean';
 import { getProducts, getCategories, getFragranceFamilies } from '@/lib/api';
 import { buildMeta, getLang } from '@/lib/seo';
 import { SHOP_SEO } from '@/lib/categorySeo';
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }) {
 
   return (
     <ShopCatalogView
-      initialProducts={allProducts}
+      initialProducts={lean(allProducts)}
       categories={categories}
       families={families}
       initialCategory={category}
