@@ -152,12 +152,16 @@ export function FragranceView(props) {
   return <EdpView {...props} />;
 }
 
-function EdpView({ product, next, products = [], journal = [] }) {
+function EdpView({ product, next, products = [], journal = [], initialSize = '' }) {
   const { t, L, lang } = useApp();
   useTone('dark');
   const [qty, setQty] = useState(1);
   // Open on the first size in stock (e.g. 10ml while the 100ml is sold out)
-  const [vi, setVi] = useState(() => firstOpenIndex(product?.variants));
+  // ?size=10ml (Google Shopping links each size) opens on that size when it is in stock
+  const [vi, setVi] = useState(() => {
+    const i = initialSize ? (product?.variants || []).findIndex((v) => String(v.key || v.label).toLowerCase() === String(initialSize).toLowerCase()) : -1;
+    return i >= 0 && product.variants[i].in_stock !== false ? i : firstOpenIndex(product?.variants);
+  });
   const variant = product?.variants?.[vi];
   const price = variant ? variant.price : product?.price;
   const { showBar, heroRef, ctaRef } = useStickyBar(product);

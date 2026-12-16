@@ -62,8 +62,10 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function Page({ params }) {
+export default async function Page({ params, searchParams }) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const initialSize = typeof sp?.size === 'string' ? sp.size.slice(0, 12) : '';
   const [product, all, reviews, journalAll] = await Promise.all([getProduct(slug), getProducts(), getProductReviews(slug), getJournal()]);
   if (!product) {
     // Listed but not loaded: the API failed, so let it error (retryable) rather than tell Google it is gone
@@ -118,7 +120,14 @@ export default async function Page({ params }) {
     };
     const variants = Array.isArray(product.variants) ? product.variants.filter((v) => v && v.price > 0) : [];
     const offers = variants.length > 1
-      ? variants.map((v) => ({ ...offerBase, name: v.label || v.key, price: v.price }))
+      ? variants.map((v) => ({
+        ...offerBase,
+        name: v.label || v.key,
+        price: v.price,
+        url: `${url}?size=${encodeURIComponent(v.key || v.label)}`,
+        ...(product.sku ? { sku: `${product.sku}-${String(v.key || v.label).replace(/ml$/i, '')}` } : {}),
+        ...(v.in_stock === false ? { availability: 'https://schema.org/OutOfStock' } : {}),
+      }))
       : { ...offerBase, price: product.price };
 
     const notes = product.notes || {};
@@ -175,7 +184,7 @@ export default async function Page({ params }) {
           ])) }}
         />
       )}
-      <FragranceView key={slug} product={product} products={all} next={next} journal={product ? entriesForProduct(product, journalAll) : []} />
+      <FragranceView key={slug} initialSize={initialSize} product={product} products={all} next={next} journal={product ? entriesForProduct(product, journalAll) : []} />
     </>
   );
 }
