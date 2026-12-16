@@ -537,7 +537,7 @@ function XvPiece({ p, i, x, isAr }) {
     <Reveal as="article" className={`xv-piece ${i % 2 ? 'flip' : ''}`}>
       <Link href={href} className="xv-stage" aria-label={name}>
         {img && <Image src={img} alt={productAlt(p, L)} fill sizes="(max-width:1000px) 100vw, 50vw" className="xv-img a" />}
-        {alt2 && <Image src={alt2} alt="" fill sizes="(max-width:1000px) 100vw, 50vw" className="xv-img b" />}
+        {alt2 && <Image src={alt2} alt={productAlt(p, L, 1)} fill sizes="(max-width:1000px) 100vw, 50vw" className="xv-img b" />}
       </Link>
       <div className="xv-info">
         {label && <p className="xv-kicker">{label}</p>}

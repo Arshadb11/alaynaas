@@ -68,7 +68,7 @@ export function ShopProductCard({ product }) {
           {secondaryImg && (
             <Image
               src={secondaryImg}
-              alt=""
+              alt={productAlt(product, lang, 1)}
               aria-hidden="true"
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
