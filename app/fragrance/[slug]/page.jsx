@@ -32,8 +32,10 @@ export async function generateMetadata({ params }) {
 
   // Price line used when the admin has not written a real SEO description
   const v = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.price > 0) : [];
-  const priceEn = v.length > 1 ? `${v.map((x) => `${x.label || x.key} AED ${x.price}`).join(', ')}.` : p.price ? `AED ${p.price}.` : '';
-  const priceAr = v.length > 1 ? `${v.map((x) => `${x.label || x.key} بسعر ${x.price} درهم`).join('، ')}.` : p.price ? `السعر ${p.price} درهم.` : '';
+  const n = (x) => Number(x).toLocaleString('en-US');
+  const arSize = (l) => String(l || '').replace(/(\d+)\s*ml/i, '$1 مل');
+  const priceEn = v.length > 1 ? `${v.map((x) => `${x.label || x.key} AED ${n(x.price)}`).join(', ')}.` : p.price ? `AED ${n(p.price)}.` : '';
+  const priceAr = v.length > 1 ? `${v.map((x) => `${arSize(x.label || x.key)} بسعر ${n(x.price)} درهم`).join('، ')}.` : p.price ? `السعر ${n(p.price)} درهم.` : '';
 
   let title;
   let description;
