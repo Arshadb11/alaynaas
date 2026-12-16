@@ -8,25 +8,50 @@ import { buildMeta, getLang, absUrl, ldJson, breadcrumbLd, SITE_URL } from '@/li
 const isGenericSeo = (d) => !d || (String(d).length < 70 && /by alaynaa'?s parfums\.?$/i.test(String(d).trim()));
 const realSeoDesc = (seo) => (isGenericSeo(seo?.description) ? '' : seo.description);
 
+/** Keep a Google description within ~160 characters, ending on a full sentence when possible. */
+const fit = (t, n = 160) => {
+  const x = String(t || '').replace(/\s+/g, ' ').trim();
+  if (x.length <= n) return x;
+  const cut = x.slice(0, n);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('، '), cut.lastIndexOf('! '));
+  return end > 90 ? cut.slice(0, end + 1) : `${cut.slice(0, n - 1).replace(/\s+\S*$/, '')}…`;
+};
+
 /* Title, description, keywords and social card come from the product's SEO fields in the admin
-   (Products > SEO). Arabic visitors get the Arabic name/description. */
+   (Products > SEO). Arabic visitors get an Arabic title and description.
+   Titles drop the "| store name" ending when it would make them longer than Google shows (about 60 characters). */
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const p = await getProduct(slug);
+  const [p, st] = await Promise.all([getProduct(slug), getStoreSettings()]);
   if (!p) return { title: 'Fragrance not found', robots: { index: false } };
   const ar = (await getLang()) === 'ar';
   const seo = p.seo || {};
+  const brand = (st && st.store_name) || "ALAYNAA'S Perfumes";
   const family = p.fragrance_family ? (ar ? p.fragrance_family.ar : p.fragrance_family.en) : '';
-  const title = ar && p.name_ar ? p.name_ar : (seo.title || p.name);
-  const description =
-    (ar && (p.short_description_ar || p.description_ar)) ||
-    realSeoDesc(seo) ||
-    p.short_description ||
-    p.impression?.en ||
-    '';
+  const isPerfume = p.category === 'perfumes';
+
+  // Price line used when the admin has not written a real SEO description
+  const v = Array.isArray(p.variants) ? p.variants.filter((x) => x && x.price > 0) : [];
+  const priceEn = v.length > 1 ? `${v.map((x) => `${x.label || x.key} AED ${x.price}`).join(', ')}.` : p.price ? `AED ${p.price}.` : '';
+  const priceAr = v.length > 1 ? `${v.map((x) => `${x.label || x.key} بسعر ${x.price} درهم`).join('، ')}.` : p.price ? `السعر ${p.price} درهم.` : '';
+
+  let title;
+  let description;
+  if (ar) {
+    const fam = family ? family.split(' · ').join(' و') : '';
+    title = isPerfume
+      ? `عطر ${p.name}${fam ? `: ${fam}` : ''}`
+      : `${p.name}${p.category_name_ar ? ` | ${p.category_name_ar}` : ''}`;
+    description = fit([p.short_description_ar || '', priceAr, 'التوصيل لكل الإمارات.'].filter(Boolean).join(' '));
+  } else {
+    title = seo.title || (isPerfume ? `${p.name} Eau de Parfum` : p.name);
+    description = fit(realSeoDesc(seo) || [p.short_description || p.impression?.en || '', priceEn, 'Delivered across the UAE.'].filter(Boolean).join(' '));
+  }
+  const long = `${title} | ${brand}`.length > 62;
   const keywords = [seo.keywords, family, p.category_name, p.brand?.name].filter(Boolean).join(', ') || undefined;
   return buildMeta({
     title,
+    absoluteTitle: long,
     description,
     keywords,
     image: p.image,
