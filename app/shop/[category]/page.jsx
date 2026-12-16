@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { CategoryView } from '@/components/HouseViews';
 import { getProducts, getCategories } from '@/lib/api';
 import { buildMeta, getLang, ldJson, breadcrumbLd } from '@/lib/seo';
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { category } = await params;
-  if (category === 'exclusive-creations') redirect(`${(await getLang()) === 'ar' ? '/ar' : ''}/exclusive-creations`);
+  if (category === 'exclusive-creations') permanentRedirect(`${(await getLang()) === 'ar' ? '/ar' : ''}/exclusive-creations`);
   const [categories, products] = await Promise.all([getCategories(), getProducts()]);
   const c = categories.find((x) => x.slug === category);
   if (!c) notFound();

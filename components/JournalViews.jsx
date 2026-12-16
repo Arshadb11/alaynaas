@@ -27,7 +27,7 @@ function Cover({ src, alt = '', sizes, priority }) {
 function Card({ e, j }) {
   return (
     <Link href={`/journal/${e.slug}`} className="jn-card">
-      <span className="jn-card-img"><Cover src={e.cover_image} sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 400px" /></span>
+      <span className="jn-card-img"><Cover src={e.cover_image} alt={j.pick(e, 'title')} sizes="(max-width:700px) 100vw, (max-width:1100px) 50vw, 400px" /></span>
       <span className="jn-meta">
         {j.pick(e, 'category') && <b>{j.pick(e, 'category')}</b>}
         <i>{j.date(e.published_at)}</i>
@@ -103,7 +103,7 @@ export function JournalIndex({ entries = [] }) {
       <div className="jn-wrap">
         {featured && (
           <Link href={`/journal/${featured.slug}`} className="jn-feat">
-            <span className="jn-feat-img"><Cover src={featured.cover_image} sizes="(max-width:900px) 100vw, 55vw" priority /></span>
+            <span className="jn-feat-img"><Cover src={featured.cover_image} alt={j.pick(featured, 'title')} sizes="(max-width:900px) 100vw, 55vw" priority /></span>
             <span className="jn-feat-txt">
               <span className="jn-meta"><b>{j.ar ? 'مقال مميّز' : 'Featured'}</b><i>{j.date(featured.published_at)} · {j.mins(readMins(featured.len))}</i></span>
               <h2>{j.pick(featured, 'title')}</h2>
@@ -152,7 +152,7 @@ export function JournalArticle({ entry, more = [], products = [] }) {
         </div>
       </header>
 
-      <figure className="jn-art-cover"><Cover src={entry.cover_image} priority sizes="(max-width:1200px) 100vw, 1200px" /></figure>
+      <figure className="jn-art-cover"><Cover src={entry.cover_image} alt={j.pick(entry, 'title')} priority sizes="(max-width:1200px) 100vw, 1200px" /></figure>
 
       <div className="jn-narrow jn-body">
         {blocks.map((b, i) => {

@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { FragranceView } from '@/components/StoreViews';
 import { getProduct, getProducts, getProductReviews, getStoreSettings, getJournal } from '@/lib/api';
 import { entriesForProduct } from '@/lib/related';
@@ -12,7 +13,7 @@ const realSeoDesc = (seo) => (isGenericSeo(seo?.description) ? '' : seo.descript
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = await getProduct(slug);
-  if (!p) return buildMeta({ title: 'Fragrance', path: `/fragrance/${slug}` });
+  if (!p) return { title: 'Fragrance not found', robots: { index: false } };
   const ar = (await getLang()) === 'ar';
   const seo = p.seo || {};
   const family = p.fragrance_family ? (ar ? p.fragrance_family.ar : p.fragrance_family.en) : '';
@@ -37,6 +38,11 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const { slug } = await params;
   const [product, all, reviews, journalAll] = await Promise.all([getProduct(slug), getProducts(), getProductReviews(slug), getJournal()]);
+  if (!product) {
+    // Listed but not loaded: the API failed, so let it error (retryable) rather than tell Google it is gone
+    if (all.some((x) => x.slug === slug)) throw new Error(`Product ${slug} could not be loaded`);
+    notFound();
+  }
   const pool = product ? all.filter((x) => x.category === product.category) : [];
   const next = product && pool.length > 1 ? pool[(pool.findIndex((x) => x.id === product.id) + 1) % pool.length] : null;
 

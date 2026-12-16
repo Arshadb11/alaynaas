@@ -6,8 +6,8 @@ export async function generateMetadata() {
   return buildMeta({
     title: ar ? 'الأتيليه: لعبة العطور' : 'The Atelier: The Scent Game',
     description: ar
-      ? 'ست أسئلة سريعة تختار لك أربعة عطور من عاليناء لتجرّبها، ومعها بخور أو معطّر عود. العب واحصل على عيناتك.'
-      : "Six quick questions pick four ALAYNAA'S perfumes for you to try, plus a bakhoor or oud ma'attar to finish. Play and claim your samples.",
+      ? 'ست أسئلة سريعة تختار لك خمس عينات عطر بحجم 2 مل تشبهك، هدية منا. العب واطلب عيناتك.'
+      : "Six quick questions pick five 2ml ALAYNAA'S perfume samples that suit you, complimentary. Play and order your samples.",
     path: '/atelier',
   });
 }
