@@ -28,7 +28,7 @@ export default async function Page() {
       image: absUrl('/images/travel-set.jpg'),
       inLanguage: lang === 'ar' ? 'ar' : 'en',
       areaServed: { '@type': 'Country', name: 'United Arab Emirates' },
-      provider: { '@type': 'Organization', name: "ALAYNAA'S Parfums", url: SITE_URL, ...(s.support_email ? { email: s.support_email } : {}), ...(s.support_phone ? { telephone: s.support_phone } : {}) },
+      provider: { '@type': 'Organization', name: "ALAYNAA'S Perfumes", url: SITE_URL, ...(s.support_email ? { email: s.support_email } : {}), ...(s.support_phone ? { telephone: s.support_phone } : {}) },
     },
     {
       '@context': 'https://schema.org',
