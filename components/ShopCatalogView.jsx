@@ -372,7 +372,7 @@ export function ShopCatalogView({
         <div className="sh-container">
           <p className="label sh-kicker">{isAr ? 'الكتالوج الكامل' : 'The full catalogue'}</p>
           <div className="sh-title-row">
-            <h1 className="sh-page-title">{isAr ? 'المتجر' : 'Shop'}</h1>
+            <h1 className="sh-page-title">{isAr ? 'تسوّق العطور والبخور والعود' : 'Shop perfume, bakhoor and oud'}</h1>
             <p className="label sh-count" aria-live="polite">{pieces(n)}</p>
           </div>
         </div>

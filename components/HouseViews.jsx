@@ -411,7 +411,7 @@ export function FragrancesView({ products, categories, query = '', family = null
 /* ───────── A room (category page) ───────── */
 const HERO = { 'eau-de-parfum': 'split', bakhoor: 'full', 'oud-maattar': 'split flip', 'concentrated-oils': 'center', sets: 'split flip', 'exclusive-creations': 'full' };
 
-export function CategoryView({ category: c, products, categories = [] }) {
+export function CategoryView({ category: c, products, categories = [], seo = null }) {
   useTone('dark');
   const { t, L, lang } = useApp();
   const [inten, setInten] = useState('all');
@@ -423,7 +423,7 @@ export function CategoryView({ category: c, products, categories = [] }) {
   const fullText = lines.join(' ');
   const long = fullText.length > 260;
   const leadText = long ? (fullText.slice(0, 240).replace(/\s+\S*$/, '') + '…') : fullText;
-  const headline = strip([].concat((c.headline && L(c.headline)) || L(c.name) || []).join(' '));
+  const headline = seo?.h1 || strip([].concat((c.headline && L(c.headline)) || L(c.name) || []).join(' '));
   const entry = journal.find((j) => j.slug === c.journal);
   const others = categories.filter((x) => x.slug !== c.slug);
   return (
@@ -431,9 +431,14 @@ export function CategoryView({ category: c, products, categories = [] }) {
       <section className="cat-head">
         <div className="cat-wrap">
           <p className="cat-kicker">{L(c.tag)} · {roomCount(t, all.length)}</p>
-          <h1 className="cat-title">{headline}</h1>
-          {leadText && <p className="cat-lead">{leadText}</p>}
-          {long && (
+          <h1 className={`cat-title${headline.length > 22 ? ' cat-title-long' : ''}`}>{headline}</h1>
+          {seo?.intro?.length ? (
+            <>
+              <p className="cat-lead">{seo.intro[0]}</p>
+              {seo.intro.slice(1).map((t, k) => <p key={k} className="cat-copy">{t}</p>)}
+            </>
+          ) : leadText && <p className="cat-lead">{leadText}</p>}
+          {!seo?.intro?.length && long && (
             <details className="cat-read">
               <summary>{lang === 'ar' ? 'اقرأ المزيد' : 'Read more'}</summary>
               <p>{fullText}</p>
@@ -461,6 +466,22 @@ export function CategoryView({ category: c, products, categories = [] }) {
             : <div className="sh-grid">{list.map((p) => <ShopProductCard key={p.id || p.slug} product={p} />)}</div>}
         </div>
       </section>
+
+      {seo?.faq?.length > 0 && (
+        <section className="cat-faq">
+          <div className="cat-wrap cat-faq-in">
+            <h2 className="cat-faq-title">{lang === 'ar' ? 'أسئلة شائعة' : 'Questions we get asked'}</h2>
+            <div className="cat-faq-list">
+              {seo.faq.map((x, k) => (
+                <details key={k} className="cat-faq-item">
+                  <summary><span>{x.q}</span><Icon n="plus" size={16} /></summary>
+                  <p>{x.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {(entry || others.length > 0) && (
         <section className="cat-more">
