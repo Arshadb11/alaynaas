@@ -75,6 +75,7 @@ export default async function Page({ params, searchParams }) {
   }
   const pool = product ? all.filter((x) => x.category === product.category) : [];
   const next = product && pool.length > 1 ? pool[(pool.findIndex((x) => x.id === product.id) + 1) % pool.length] : null;
+  const leanAll = lean(all);
 
   /* Structured data for Google: price, stock, delivery + return terms (from Admin > Settings),
      rating and written reviews (approved ones only), notes and fragrance family. */
@@ -185,7 +186,7 @@ export default async function Page({ params, searchParams }) {
           ])) }}
         />
       )}
-      <FragranceView key={slug} initialSize={initialSize} product={product} products={lean(all)} next={leanProduct(next)} journal={product ? entriesForProduct(product, journalAll) : []} />
+      <FragranceView key={slug} initialSize={initialSize} product={product} products={leanAll} next={next ? leanAll.find((x) => x.id === next.id) || null : null} journal={product ? entriesForProduct(product, journalAll) : []} />
     </>
   );
 }

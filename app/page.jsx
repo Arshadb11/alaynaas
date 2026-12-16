@@ -10,7 +10,9 @@ export async function generateMetadata() {
 
 export default async function Home() {
   const [products, categories, families, reviews] = await Promise.all([getProducts(), getCategories(), getFragranceFamilies(), getFeaturedReviews()]);
-  const showcaseProducts = products.filter((p) => p.category === 'eau-de-parfum' || p.category === 'perfumes');
+  // One trimmed list, so the showcase reuses the same objects (the page data then sends each product once)
+  const leanAll = lean(products);
+  const showcaseProducts = leanAll.filter((p) => p.category === 'eau-de-parfum' || p.category === 'perfumes');
   const [settings, lang] = await Promise.all([getStoreSettings(), getLang()]);
   const site = await siteSeo(lang);
   const sameAs = ['social_instagram', 'social_facebook', 'social_tiktok', 'social_youtube', 'social_x', 'social_snapchat']
@@ -39,7 +41,7 @@ export default async function Home() {
   return (
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(o) }} />)}
-      <HomeView products={lean(showcaseProducts.length > 0 ? showcaseProducts : products)} allProducts={lean(products)} categories={categories} families={families} reviews={reviews} />
+      <HomeView products={showcaseProducts.length > 0 ? showcaseProducts : leanAll} allProducts={leanAll} categories={categories} families={families} reviews={reviews} />
     </>
   );
 }
