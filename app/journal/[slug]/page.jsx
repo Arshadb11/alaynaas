@@ -1,4 +1,7 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+
+/* The first short brand stories were unpublished (kept in Admin > Journal); their links lead to the journal. */
+const RETIRED = new Set(['why-alaynaas-exists', 'the-first-fragrance', 'what-makes-a-fragrance-memorable', 'behind-the-bottle', 'before-a-fragrance-is-released', 'the-search-for-the-right-materials', 'learning-fragrance-from-the-ground-up', 'when-a-formula-doesnt-work', 'building-alaynaas-from-the-uae', 'the-story-behind-lost-summer', 'why-we-dont-want-another-generic-perfume']);
 import { JournalArticle } from '@/components/JournalViews';
 import { getJournal, getJournalEntry, getProducts } from '@/lib/api';
 import { productsForArticle } from '@/lib/related';
@@ -21,7 +24,10 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const { slug } = await params;
   const [entry, all, catalog] = await Promise.all([getJournalEntry(slug), getJournal(), getProducts()]);
-  if (!entry) notFound();
+  if (!entry) {
+    if (RETIRED.has(slug)) permanentRedirect(`${(await getLang()) === 'ar' ? '/ar' : ''}/journal`);
+    notFound();
+  }
   const others = all.filter((x) => x.slug !== slug);
   const i = all.findIndex((x) => x.slug === slug);
   // The next three entries after this one, wrapping around
