@@ -1,6 +1,6 @@
 import { Jost, El_Messiri } from 'next/font/google';
 import Providers from '@/components/Providers';
-import { Header, Footer, CartDrawer, WhatsAppButton } from '@/components/Chrome';
+import { Header, Footer, CartDrawer, WhatsAppButton, TabBar } from '@/components/Chrome';
 import SmoothScroll from '@/components/SmoothScroll';
 import Analytics from '@/components/Analytics';
 import { getCategories, getProducts, getStoreSettings, getNavMenu, getStorePages } from '@/lib/api';
@@ -13,7 +13,7 @@ const ui = Jost({ subsets: ['latin'], weight: ['200', '300', '400', '500'], vari
 // Arabic face is only needed for /ar pages: do not preload it for English visitors
 const arUi = El_Messiri({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--f-ar-ui', preload: false });
 
-export const viewport = { themeColor: '#0b0a09' };
+export const viewport = { themeColor: '#0b0a09', viewportFit: 'cover' };
 
 /** Only accept #RRGGBB so a bad setting can never inject arbitrary CSS. */
 const safeColor = (c) => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : null);
@@ -100,6 +100,7 @@ export default async function RootLayout({ children }) {
           <Footer rooms={rooms} pages={storePages} />
           <CartDrawer />
           <WhatsAppButton />
+          <TabBar />
         </Providers>
       </body>
     </html>

@@ -11722,3 +11722,45 @@ html[dir='rtl'] .acx-back .acx-flip{transform:none}
   .ac-stats{grid-template-columns:repeat(2,1fr)}
   .ac-addrs,.ac-help{grid-template-columns:1fr}
 }
+
+/* ── Bottom navigation bar (phones and small tablets) ── */
+.tabbar { display: none; }
+@media (max-width: 1000px) {
+  :root { --tabbar: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.tabbar) { padding-bottom: var(--tabbar); }
+  body:has(.tabbar) .toast { bottom: calc(var(--tabbar) + 14px); }
+  .tabbar {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 90;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    height: var(--tabbar); padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(246, 244, 239, .96);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+    border-top: 1px solid rgba(21, 35, 27, .1);
+    transition: translate .35s var(--ease);
+  }
+  .tb {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+    color: rgba(21, 35, 27, .5); text-decoration: none; -webkit-tap-highlight-color: transparent;
+    transition: color .2s;
+  }
+  .tb .tb-ic { position: relative; display: grid; place-items: center; }
+  .tb .tb-l { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+  html[dir=rtl] .tb .tb-l { letter-spacing: 0; font-size: 11px; text-transform: none; }
+  .tb.on { color: #15231b; }
+  .tb.on .ic { stroke-width: 1.8; }
+  .tb.on::before { content: ''; position: absolute; top: 0; left: 50%; width: 24px; height: 2px; margin-left: -12px; background: #15231b; border-radius: 0 0 2px 2px; }
+  .tb:active .tb-ic { transform: scale(.92); }
+  .tb-count {
+    position: absolute; top: -5px; inset-inline-end: -9px; min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 9px; background: #15231b; color: #f6f4ef; font-size: 10px; font-weight: 500; line-height: 17px; text-align: center;
+  }
+  /* the open mobile menu covers the screen: tuck the bar away */
+  body:has(.hdr.menu-open) .tabbar { translate: 0 100%; }
+  /* WhatsApp button and the product page's add-to-bag bar sit above the tab bar */
+  .wa-fab { bottom: calc(var(--tabbar) + 14px); }
+  .pd-bar { bottom: var(--tabbar); }
+  body:has(.pd-bar.show) .wa-fab { bottom: calc(var(--tabbar) + 86px); }
+}
+@media (max-width: 680px) { .wa-fab { bottom: calc(var(--tabbar) + 12px); } }
+@media print { .tabbar { display: none !important; } }

@@ -31,6 +31,8 @@ export function Icon({ n, size = 20 }) {
     globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z" /></>,
     search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
     user: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c.8-3.6 3.9-5.6 7.5-5.6s6.7 2 7.5 5.6" /></>,
+    home: <><path d="M4 10.5 12 4l8 6.5" /><path d="M6 9v10.5h4.5v-5.5h3v5.5H18V9" /></>,
+    grid: <><rect x="4" y="4" width="6.5" height="6.5" rx=".5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx=".5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx=".5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx=".5" /></>,
   }[n];
   return <svg className="ic" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
 }
@@ -659,6 +661,47 @@ export function Footer({ rooms = [], pages = [] }) {
         </div>
       </div>
     </footer>
+  );
+}
+
+/* Bottom navigation bar for phones and small tablets (like a mobile app). Hidden at checkout.
+   Bag opens the cart drawer; the other tabs are links. The current section is highlighted. */
+export function TabBar() {
+  const { lang, totals, setDrawer, drawer } = useApp();
+  const pathname = (usePathname() || '').replace(/^\/ar(?=\/|$)/, '') || '/';
+  if (pathname.startsWith('/checkout') || pathname.startsWith('/qr-generator')) return null;
+  const ar = lang === 'ar';
+  const count = totals?.count || 0;
+  const is = (p) => (p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`));
+  const shopOn = is('/shop') || is('/fragrance') || is('/exclusive-creations') || is('/discover');
+  const tabs = [
+    { href: '/', icon: 'home', en: 'Home', ar: 'الرئيسية', on: is('/') },
+    { href: '/shop', icon: 'grid', en: 'Shop', ar: 'المتجر', on: shopOn },
+    { href: '/atelier', icon: 'spark', en: 'Atelier', ar: 'الأتيليه', on: is('/atelier') },
+    { bag: true, icon: 'bag', en: 'Bag', ar: 'السلة', on: !!drawer || is('/cart') },
+    { href: '/account', icon: 'user', en: 'Account', ar: 'حسابي', on: is('/account') || is('/track') },
+  ];
+  return (
+    <nav className="tabbar" aria-label={ar ? 'التنقل' : 'Navigation'}>
+      {tabs.map((tb) => {
+        const label = ar ? tb.ar : tb.en;
+        const inner = (
+          <>
+            <span className="tb-ic">
+              <Icon n={tb.icon} size={22} />
+              {tb.bag && count > 0 && <b className="tb-count" aria-hidden="true">{count > 9 ? '9+' : count}</b>}
+            </span>
+            <span className="tb-l">{label}</span>
+          </>
+        );
+        return tb.bag ? (
+          <button key="bag" type="button" className={`tb${tb.on ? ' on' : ''}`} onClick={() => setDrawer(true)}
+            aria-label={count ? `${label} (${count})` : label}>{inner}</button>
+        ) : (
+          <Link key={tb.href} href={tb.href} className={`tb${tb.on ? ' on' : ''}`} aria-current={tb.on ? 'page' : undefined}>{inner}</Link>
+        );
+      })}
+    </nav>
   );
 }
 
