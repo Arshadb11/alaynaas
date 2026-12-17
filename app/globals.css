@@ -11764,3 +11764,6 @@ html[dir='rtl'] .acx-back .acx-flip{transform:none}
 }
 @media (max-width: 680px) { .wa-fab { bottom: calc(var(--tabbar) + 12px); } }
 @media print { .tabbar { display: none !important; } }
+/* the WhatsApp button never covers the open cart (Checkout button) or the open menu */
+body:has(.drawer-wrap.open) .wa-fab, body:has(.hdr.menu-open) .wa-fab, body:has(.shf-wrap.open) .wa-fab { opacity: 0; pointer-events: none; }
+
