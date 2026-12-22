@@ -12,6 +12,7 @@ import { getProductReviews } from '@/lib/api';
 import { track } from '@/lib/track';
 import { askHouse, productQa } from '@/lib/productQa';
 import { variantOpen, soldOutText } from '@/lib/variants';
+import SetBuilder from './SetBuilder';
 import ShareIcons from './ShareIcons';
 
 /* ───────── Gallery: thumb rail + framed stage, crossfade, swipe, zoom lightbox ───────── */
@@ -112,7 +113,7 @@ function usePdRating(slug) {
   return r;
 }
 /* ───────── Hero: gallery left, buy column right ───────── */
-export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant, buyable = true, buyRef, heroRef }) {
+export function PdHero({ product, products = [], kicker, vi, setVi, qty, setQty, price, variant, buyable = true, buyRef, heroRef }) {
   const { t, L, lang, money, addItem, settings } = useApp();
   const isAr = lang === 'ar';
   const rating = usePdRating(product.slug);
@@ -168,7 +169,13 @@ export function PdHero({ product, kicker, vi, setVi, qty, setQty, price, variant
             <p className="pd-price"><span>{t.rooms.priceSoon}</span></p>
           )}
 
-          {buyable && (
+          {buyable && product.builder && (
+            <div ref={buyRef} className="pd-buy">
+              <SetBuilder product={product} products={products} />
+              <p className="pd-secure"><Icon n="lock" size={13} /> {t.product.secure}</p>
+            </div>
+          )}
+          {buyable && !product.builder && (
             <div ref={buyRef} className="pd-buy">
               {!product.is_set && (hasVariants || baseSize) && (
                 <div className="pd-sizes">

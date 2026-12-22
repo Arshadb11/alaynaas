@@ -9,6 +9,7 @@ import { getSession, getAddresses } from '@/lib/account';
 import { saveCheckoutDraft, getDraftToken, setDraftToken } from '@/lib/checkoutDraft';
 import { withCoupon } from '@/lib/coupon';
 import LinePrice from './LinePrice';
+import { setContentsText } from '@/lib/setBuilder';
 import { track } from '@/lib/track';
 import { policies } from '@/lib/data';
 
@@ -95,6 +96,7 @@ export function CartView() {
               <div className="ck-info">
                 <Link href={i.href || `/fragrance/${i.slug}`} className="ck-name">{L(i.name)}</Link>
                 <span className="ck-meta">{i.size} · {i.price ? money(i.price) : t.cart.free}</span>
+                {i.picks && <span className="ck-set">{setContentsText(i, lang === 'ar')}</span>}
                 {!i.samples && (
                   <div className="ck-qty">
                     <button type="button" onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button>
@@ -230,6 +232,8 @@ export function CheckoutView() {
           price: i.price,
           variant: i.variant || null,
           name: i.name,
+          // a built set (Discovery Set): its perfumes and box, re-checked by the server
+          ...(i.picks ? { set_picks: i.picks.map((p) => p.id), box: i.box?.key } : {}),
         })),
         // Free Atelier samples: the server rebuilds the six lines from the result code
         atelier_samples: items.find((i) => i.samples)?.samples || undefined,
@@ -273,7 +277,7 @@ export function CheckoutView() {
         {items.map((i) => (
           <div className="ck-ms" key={i.id}>
             <span className="ck-msimg"><Image src={i.image} alt="" fill sizes="56px" /><b>{i.qty}</b></span>
-            <span>{L(i.name)}</span>
+            <span>{L(i.name)}{i.picks && <small className="ck-set">{setContentsText(i, lang === 'ar')}</small>}</span>
             <LinePrice item={i} />
           </div>
         ))}

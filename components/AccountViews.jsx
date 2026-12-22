@@ -159,6 +159,9 @@ export function OrderDetail({ order: o, onBack, backLabel }) {
                 <span className="acx-item-t">
                   {i.slug ? <Link href={`/fragrance/${i.slug}`}>{name(i)}</Link> : <strong>{name(i)}</strong>}
                   <small>{[i.size && !/^(standard|set|default)$/i.test(i.size) ? i.size : null, `${x('Qty', 'الكمية')} ${i.qty}`].filter(Boolean).join(' · ')}</small>
+                  {Array.isArray(i.contents) && i.contents.length > 0 && (
+                    <small>{i.contents.map((c) => `${(ar && c.name_ar) || c.name}${c.box ? '' : ` (${c.size})`}`).join(ar ? '، ' : ', ')}</small>
+                  )}
                 </span>
                 <span className="acx-item-p">{i.total > 0 ? money(i.total) : x('Free', 'مجاناً')}</span>
               </li>

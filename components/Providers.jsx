@@ -5,6 +5,8 @@ import { track } from '@/lib/track';
 import { pickVariant } from '@/lib/variants';
 import { checkCoupon } from '@/lib/api';
 import { loadCheckoutDraft, setDraftToken } from '@/lib/checkoutDraft';
+import { useRouter } from 'next/navigation';
+import { isBuildable } from '@/lib/setBuilder';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -20,6 +22,7 @@ export function useTone(tone) {
 
 export default function Providers({ initialLang, settings = {}, children }) {
   const [lang, setLangState] = useState(initialLang);
+  const router = useRouter();
   const [items, setItems] = useState([]); // { id, slug, qty, price, name, image, size }
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState('');
@@ -80,6 +83,12 @@ export default function Providers({ initialLang, settings = {}, children }) {
 
   // addItem(product, qty, variant?) - a variant ({ key, label, price }) is one purchasable size; each size is its own cart line.
   const addItem = (product, qty = 1, wanted) => {
+    // A set the shopper builds (Discovery Set) is never added empty: open its page to choose the contents
+    if (isBuildable(product)) {
+      setDrawer(false);
+      router.push(`${lang === 'ar' ? '/ar' : ''}/fragrance/${product.slug}#build`);
+      return;
+    }
     // Quick "Add" buttons pass the first size; when it is sold out, take the size that is in stock
     const variant = pickVariant(product, wanted);
     const id = variant ? `${product.id}-${variant.key}` : product.id;
@@ -101,6 +110,23 @@ export default function Providers({ initialLang, settings = {}, children }) {
       { id: `samples-${code}`, samples: code, href: `/atelier/${code}`, qty: 1, price: 0, name, image: '/images/atelier/vial-2ml.jpg', size },
     ]);
     track('add_to_cart', { value: 0, items: [{ id: `samples-${code}`, name, price: 0, qty: 1 }] });
+  };
+  // addSet(product, picks, box): a built set as its own bag line. picks = [{ id, name, name_ar, image }], box = { key, en, ar }.
+  // Same picks + same box = the same line (quantity goes up); anything different is a new line.
+  const addSet = (product, picks, box, qty = 1) => {
+    const b = product.builder || {};
+    const id = `${product.id}-set-${picks.map((p) => p.id).join('.')}-${box.key}`;
+    const size = `${picks.length} × ${b.pickSize || '10ml'}`;
+    track('add_to_cart', { value: product.price * qty, items: [{ id, productId: product.id, name: product.name, price: product.price, qty }] });
+    setItems((prev) => {
+      const found = prev.find((i) => i.id === id);
+      if (found) return prev.map((i) => (i.id === id ? { ...i, qty: i.qty + qty } : i));
+      return [...prev, {
+        id, productId: product.id, slug: product.slug, qty, price: product.price, name: product.name, image: product.image, size,
+        picks: picks.map((p) => ({ id: p.id, name: p.name, name_ar: p.name_ar || '' })), box: { key: box.key, en: box.en, ar: box.ar },
+      }];
+    });
+    setDrawer(true);
   };
   const setQty = (id, qty) => setItems((p) => (qty < 1
     ? p.filter((i) => i.id !== id)
@@ -185,7 +211,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
   }
 
   return (
-    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, addSamples, setQty, removeItem, clearCart, totals, ready, coupon, couponErr, setCouponErr, applyCoupon, removeCoupon, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
+    <Ctx.Provider value={{ lang, setLang, t, L, money, items, addItem, addSet, addSamples, setQty, removeItem, clearCart, totals, ready, coupon, couponErr, setCouponErr, applyCoupon, removeCoupon, drawer, setDrawer, menu, setMenu, tone, setTone, notify, settings }}>
       {children}
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
     </Ctx.Provider>

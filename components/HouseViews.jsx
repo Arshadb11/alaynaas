@@ -695,7 +695,7 @@ export function RoomProductView({ product, products }) {
   const howTo = set ? (ar ? spec?.how_to_use_ar || spec?.how_to_use : spec?.how_to_use) : '';
   return (
     <div className="pd">
-      <PdHero product={product} kicker={kicker} vi={vi} setVi={setVi} qty={qty} setQty={setQty} price={price} variant={variant} buyable={buyable} buyRef={ctaRef} heroRef={heroRef} />
+      <PdHero product={product} products={products} kicker={kicker} vi={vi} setVi={setVi} qty={qty} setQty={setQty} price={price} variant={variant} buyable={buyable} buyRef={ctaRef} heroRef={heroRef} />
 
       {niche && (
         <section className="pd-sec pd-impr">
@@ -737,7 +737,8 @@ export function RoomProductView({ product, products }) {
       )}
       <PdReviews product={product} />
       {set ? <PdSetFull product={product} products={products} /> : <PdRelated product={product} products={products} />}
-      {buyable && <PdStickyBar show={showBar} product={product} price={price} qty={qty} variant={variant} />}
+      {/* a built set is chosen in the builder above, so no quick-add bar */}
+      {buyable && !product.builder && <PdStickyBar show={showBar} product={product} price={price} qty={qty} variant={variant} />}
     </div>
   );
 }

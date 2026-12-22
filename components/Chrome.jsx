@@ -7,6 +7,7 @@ import { useApp } from './Providers';
 import { subscribeNewsletter } from '@/lib/api';
 import { withCoupon } from '@/lib/coupon';
 import LinePrice from './LinePrice';
+import { setContentsText } from '@/lib/setBuilder';
 
 export function Icon({ n, size = 20 }) {
   const p = {
@@ -434,6 +435,7 @@ export function CartDrawer() {
               <div className="mini-info">
                 <Link href={i.href || `/fragrance/${i.slug}`} className="mini-name">{L(i.name)}</Link>
                 <span className="label">{i.size}</span>
+                {i.picks && <span className="mini-set">{setContentsText(i, lang === 'ar')}</span>}
                 {!i.samples && (
                   <div className="qty sm">
                     <button onClick={() => setQty(i.id, i.qty - 1)} aria-label="-"><Icon n="minus" size={14} /></button><span>{i.qty}</span>

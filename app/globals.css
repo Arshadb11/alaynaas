@@ -11767,3 +11767,47 @@ html[dir='rtl'] .acx-back .acx-flip{transform:none}
 /* the WhatsApp button never covers the open cart (Checkout button) or the open menu */
 body:has(.drawer-wrap.open) .wa-fab, body:has(.hdr.menu-open) .wa-fab, body:has(.shf-wrap.open) .wa-fab { opacity: 0; pointer-events: none; }
 
+
+/* ── Build-your-own set (Discovery Set builder) ── */
+.sb { scroll-margin-top: calc(var(--hh, 120px) + 16px); }
+.sb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.sb-count { font-size: .8rem; letter-spacing: .14em; color: var(--ink); }
+.sb-slots { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sb-slots li { aspect-ratio: 3 / 4; border: 1px dashed var(--pd-line); display: grid; }
+.sb-slots li.on { border-style: solid; border-color: var(--ink); }
+.sb-slots li > button { all: unset; cursor: pointer; position: relative; display: flex; flex-direction: column; min-width: 0; }
+.sb-slots .sb-thumb { position: relative; flex: 1; background: var(--pd-sand, #f4f1ea); }
+.sb-slots .sb-thumb img { object-fit: cover; }
+.sb-slot-name { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 6px 6px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.sb-x { position: absolute; top: 4px; inset-inline-end: 4px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--bone, #f6f4ef); border: 1px solid var(--pd-line); }
+.sb-empty { display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
+.sb-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 360px; overflow-y: auto; }
+.sb-list li { position: relative; border: 1px solid var(--pd-line); transition: border-color .2s; }
+.sb-list li.on { border-color: var(--ink); }
+.sb-list li.sold { opacity: .45; }
+.sb-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; }
+.sb-opt:disabled { cursor: default; }
+.sb-opt .sb-thumb { position: relative; flex: none; width: 44px; height: 44px; background: var(--pd-sand, #f4f1ea); }
+.sb-opt .sb-thumb img { object-fit: cover; }
+.sb-opt-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sb-opt-t strong { font-weight: 400; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-opt-t em { font-style: normal; font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-list li:not(.sold):not(.on) .sb-opt:not(:disabled):hover { background: var(--pd-sand, #f4f1ea); }
+.sb-n { position: absolute; top: 50%; inset-inline-end: 6px; translate: 0 -50%; display: inline-flex; align-items: center; background: var(--ink); color: var(--bone, #f6f4ef); }
+.sb-n button { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; }
+.sb-n button:disabled { opacity: .35; cursor: default; }
+.sb-n b { min-width: 14px; text-align: center; font-weight: 400; font-size: .8rem; }
+.sb-boxes { margin-top: 18px; }
+.sb-boxes > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.sb-boxes button { appearance: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid var(--pd-line); background: none; color: var(--ink); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; transition: border-color .2s; }
+.sb-boxes button:hover { border-color: var(--ink); }
+.sb-boxes button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.sb-sw { width: 18px; height: 18px; border: 1px solid rgba(0, 0, 0, .25); display: inline-block; }
+.sb-sw.white { background: #fff; }
+.sb-sw.black { background: #111; border-color: #111; }
+.sb-add { width: 100%; margin-top: 18px; flex: none; }
+.sb-add:disabled { opacity: .55; cursor: default; }
+html[dir=rtl] .sb-slot-name, html[dir=rtl] .sb-boxes button { letter-spacing: 0; }
+@media (max-width: 520px) { .sb-list { grid-template-columns: 1fr; max-height: 300px; } }
+/* a set's contents in the bag, cart and checkout */
+.mini-set, .ck-set { display: block; font-size: .74rem; line-height: 1.45; color: var(--muted); margin-top: 2px; }
