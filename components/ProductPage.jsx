@@ -16,7 +16,7 @@ import SetBuilder from './SetBuilder';
 import ShareIcons from './ShareIcons';
 
 /* ───────── Gallery: thumb rail + framed stage, crossfade, swipe, zoom lightbox ───────── */
-export function PdGallery({ images, alt, alts }) {
+export function PdGallery({ images, alt, alts, jump }) {
   const { lang } = useApp();
   const isAr = lang === 'ar';
   const [i, setI] = useState(0);
@@ -25,6 +25,8 @@ export function PdGallery({ images, alt, alts }) {
   const n = images.length;
   const go = useCallback((k) => setI(((k % n) + n) % n), [n]);
   const rtl = isAr ? -1 : 1;
+  // Another part of the page can switch the photo (e.g. choosing a box colour): jump = { index, n }
+  useEffect(() => { if (jump && jump.index >= 0 && jump.index < n) setI(jump.index); }, [jump, n]);
 
   useEffect(() => {
     if (!zoom) return;
@@ -129,9 +131,10 @@ export function PdHero({ product, products = [], kicker, vi, setVi, qty, setQty,
   const sizeText = product.is_set ? '' : variant?.label || baseSize;
   const main = isAr && product.name_ar ? product.name_ar : product.name;
   const sub = !isAr && product.name_ar && /[\u0600-\u06FF]/.test(product.name_ar) ? product.name_ar : '';
+  const [jump, setJump] = useState(null); // photo to show, e.g. the chosen box colour
   return (
     <section className="pd-hero" ref={heroRef}>
-      <div className="pd-hero-gal"><PdGallery images={galleryOf(product)} alt={product.name} alts={galleryAlts(product, L)} /></div>
+      <div className="pd-hero-gal"><PdGallery images={galleryOf(product)} alt={product.name} alts={galleryAlts(product, L)} jump={jump} /></div>
       <div className="pd-hero-info">
         <div className="pd-info-in">
           <div className="pd-top">
@@ -171,7 +174,7 @@ export function PdHero({ product, products = [], kicker, vi, setVi, qty, setQty,
 
           {buyable && product.builder && (
             <div ref={buyRef} className="pd-buy">
-              <SetBuilder product={product} products={products} />
+              <SetBuilder product={product} products={products} gallery={galleryOf(product)} onPhoto={(index) => setJump({ index, n: Date.now() })} />
               <p className="pd-secure"><Icon n="lock" size={13} /> {t.product.secure}</p>
             </div>
           )}

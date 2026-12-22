@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useApp } from './Providers';
 import { Icon } from './Chrome';
 import { variantOpen } from '@/lib/variants';
+import { boxImage } from '@/lib/setBuilder';
 
 /**
  * Build-your-own set (the Discovery Set): the shopper picks N perfumes in one size (rules from
@@ -12,7 +13,7 @@ import { variantOpen } from '@/lib/variants';
  * Only perfumes whose pick size is in stock can be chosen; the same perfume may be picked more than once.
  * The server re-checks every pick when the order is placed.
  */
-export default function SetBuilder({ product, products = [] }) {
+export default function SetBuilder({ product, products = [], gallery = [], onPhoto }) {
   const { lang, money, addSet } = useApp();
   const ar = lang === 'ar';
   const b = product.builder;
@@ -41,7 +42,9 @@ export default function SetBuilder({ product, products = [] }) {
 
   const submit = () => {
     if (!ready) return;
-    addSet(product, picks.map((id) => { const p = byId(id); return { id: p.id, name: p.name, name_ar: p.name_ar }; }), box);
+    // the bag shows the chosen box's photo when there is one
+    const img = boxImage(product, gallery, box.key);
+    addSet(img ? { ...product, image: img.url } : product, picks.map((id) => { const p = byId(id); return { id: p.id, name: p.name, name_ar: p.name_ar }; }), box);
     setPicks([]);
     setBox(null);
   };
@@ -103,7 +106,7 @@ export default function SetBuilder({ product, products = [] }) {
         <div role="radiogroup" aria-label={ar ? 'لون العلبة' : 'Box colour'}>
           {b.boxes.map((x) => (
             <button key={x.key} type="button" role="radio" aria-checked={box?.key === x.key}
-              className={box?.key === x.key ? 'on' : ''} onClick={() => setBox(x)}>
+              className={box?.key === x.key ? 'on' : ''} onClick={() => { setBox(x); const img = boxImage(product, gallery, x.key); if (img && onPhoto) onPhoto(img.index); }}>
               <i className={`sb-sw ${x.key}`} aria-hidden="true" />{ar ? x.ar : x.en}
             </button>
           ))}
