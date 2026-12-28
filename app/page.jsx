@@ -1,6 +1,6 @@
 import HomeV2 from '@/components/HomeV2';
 import { lean, leanProduct } from '@/lib/lean';
-import { getProducts, getFeaturedReviews, getJournal } from '@/lib/api';
+import { getProducts, getProduct, getFeaturedReviews, getJournal } from '@/lib/api';
 import { buildMeta, siteSeo, getLang, ldJson, absUrl, SITE_URL } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/api';
 
@@ -12,6 +12,12 @@ export default async function Home() {
   const [products, reviews, journal] = await Promise.all([getProducts(), getFeaturedReviews(), getJournal()]);
   // One trimmed list, so the showcase reuses the same objects (the page data then sends each product once)
   const leanAll = lean(products);
+  // The homepage shelf and spotlights show notes, scent family and gallery photos, which the list API leaves out
+  const details = await Promise.all(leanAll.filter((p) => p.category === 'perfumes').map((p) => getProduct(p.slug).catch(() => null)));
+  for (const d of details.filter(Boolean)) {
+    const item = leanAll.find((x) => x.slug === d.slug);
+    if (item) Object.assign(item, { notes: d.notes, fragrance_family: d.fragrance_family, gallery: d.gallery, short_description_ar: d.short_description_ar });
+  }
   const [settings, lang] = await Promise.all([getStoreSettings(), getLang()]);
   const site = await siteSeo(lang);
   const sameAs = ['social_instagram', 'social_facebook', 'social_tiktok', 'social_youtube', 'social_x', 'social_snapchat']
