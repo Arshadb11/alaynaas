@@ -233,7 +233,7 @@ export function CheckoutView() {
           variant: i.variant || null,
           name: i.name,
           // a built set (Discovery Set): its perfumes and box, re-checked by the server
-          ...(i.picks ? { set_picks: i.picks.map((p) => p.id), box: i.box?.key } : {}),
+          ...(i.picks ? { set_picks: i.picks.map((p) => p.id), ...(i.box ? { box: i.box.key } : {}) } : {}),
         })),
         // Free Atelier samples: the server rebuilds the six lines from the result code
         atelier_samples: items.find((i) => i.samples)?.samples || undefined,

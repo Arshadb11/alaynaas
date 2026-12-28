@@ -32,7 +32,8 @@ export default function SetBuilder({ product, products = [], gallery = [], onPho
   const byId = (id) => options.find((o) => o.id === id);
   const full = picks.length >= b.picks;
   const left = b.picks - picks.length;
-  const ready = picks.length === b.picks && box;
+  const needsBox = (b.boxes || []).length > 0;
+  const ready = picks.length === b.picks && (!needsBox || box);
   const name = (p) => (ar && p.name_ar) || p.name;
   const count = (id) => picks.filter((x) => x === id).length;
 
@@ -43,7 +44,7 @@ export default function SetBuilder({ product, products = [], gallery = [], onPho
   const submit = () => {
     if (!ready) return;
     // the bag shows the chosen box's photo when there is one
-    const img = boxImage(product, gallery, box.key);
+    const img = box ? boxImage(product, gallery, box.key) : null;
     addSet(img ? { ...product, image: img.url } : product, picks.map((id) => { const p = byId(id); return { id: p.id, name: p.name, name_ar: p.name_ar }; }), box);
     setPicks([]);
     setBox(null);
@@ -101,7 +102,7 @@ export default function SetBuilder({ product, products = [], gallery = [], onPho
         })}
       </ul>
 
-      <div className="sb-boxes">
+      {needsBox && <div className="sb-boxes">
         <span className="pd-lbl">{ar ? 'لون العلبة' : 'Box'}</span>
         <div role="radiogroup" aria-label={ar ? 'لون العلبة' : 'Box colour'}>
           {b.boxes.map((x) => (
@@ -111,7 +112,7 @@ export default function SetBuilder({ product, products = [], gallery = [], onPho
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       <button type="button" className="pd-add sb-add" disabled={!ready} onClick={submit}>
         {ready

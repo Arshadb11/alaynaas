@@ -193,7 +193,7 @@ export function ExclusiveCreationsFeatured({ products = [] }) {
           <div className="xc-copy">
             <Reveal>
               <p className="label xc-kicker">
-                {isAr ? 'الإصدار الخاص · نادر بالتصميم' : 'Private Reserve · Rare by Design'}
+                {isAr ? 'قريبًا · إصدارات محدودة' : 'Coming soon · Limited editions'}
               </p>
             </Reveal>
             <Headline
@@ -204,18 +204,15 @@ export function ExclusiveCreationsFeatured({ products = [] }) {
             <Reveal delay={80}>
               <p className="xc-desc">
                 {isAr
-                  ? 'تركيبات حصرية لم تُصمم لتكون جزءاً من الإنتاج الدائم. تجارب جريئة تُسكب بأعداد محدودة جداً وتُرقّم كل زجاجة يدوياً لمن يبحثون عن الفرادة المطلقة.'
-                  : 'Formulas conceived outside the permanent collection. Produced in strictly finite batches, poured into heavy obsidian flacons, and hand-numbered for those who seek the uncommon.'}
+                  ? 'عطور خارج المجموعة الدائمة، تُصنع بأعداد قليلة جدًا. الإصدارات الأولى قيد الإنجاز، وسيعرف بها من يسجّل اهتمامه أولًا.'
+                  : 'Perfumes made outside the permanent collection, in very small numbers. The first editions are being finished, and the people who ask first will hear first.'}
               </p>
             </Reveal>
 
             <Reveal delay={140}>
               <div className="xc-meta-row">
                 <span className="label xc-badge">
-                  {isAr ? 'إصدار محدود · ١٥٠ زجاجة' : 'Edition Limitée · 150 Flacons'}
-                </span>
-                <span className="label xc-badge-sub">
-                  {isAr ? 'زجاجات مرقمة يدوياً' : 'Hand-numbered bottles'}
+                  {isAr ? 'قريبًا' : 'Coming soon'}
                 </span>
               </div>
             </Reveal>
@@ -223,10 +220,10 @@ export function ExclusiveCreationsFeatured({ products = [] }) {
             <Reveal delay={180}>
               <div className="xc-actions">
                 <Link href="/exclusive-creations" className="btn btn-gold">
-                  {isAr ? 'ادخل إلى المجموعة الحصرية' : 'Enter Exclusive Creations'}
+                  {isAr ? 'كن أول من يعرف' : 'Be the first to know'}
                 </Link>
                 <Link href="/exclusive-creations" className="tlink xc-tlink">
-                  {isAr ? 'اكتشف الفلسفة' : 'View the Private Reserve'} <Arrow />
+                  {isAr ? 'عن الإبداعات الحصرية' : 'About Exclusive Creations'} <Arrow />
                 </Link>
               </div>
             </Reveal>
@@ -275,7 +272,7 @@ export function TheExplorations() {
         <div className="exp-grid">
           {/* Panel A: Discovery Sets */}
           <Reveal delay={0} className="exp-col">
-            <Link href="/shop/sets" className="exp-tile">
+            <Link href="/fragrance/discovery-set" className="exp-tile">
               <div className="exp-media">
                 <Image
                   src="/images/discovery-set.jpg"
@@ -285,23 +282,23 @@ export function TheExplorations() {
                   className="exp-img"
                 />
                 <span className="exp-tag label">
-                  {isAr ? '٥ عطور × ٥ مل' : '5 Flacons × 5ml'}
+                  {isAr ? '٤ عطور × ١٠ مل' : '4 × 10ml, your choice'}
                 </span>
               </div>
               <div className="exp-content">
                 <p className="label exp-kicker">
-                  {isAr ? 'خزانة الاكتشاف العطري' : 'The Olfactory Wardrobe'}
+                  {isAr ? 'اختر عطورك' : 'You choose'}
                 </p>
                 <h3 className="exp-h">
-                  {isAr ? 'مجموعات الاكتشاف' : 'The Discovery Set'}
+                  {isAr ? 'مجموعة الاكتشاف' : 'The Discovery Set'}
                 </h3>
                 <p className="exp-p">
                   {isAr
-                    ? 'صندوق كتاني فاخر يضم خمس عبوات مصغرة. تجربة كاملة تتيح لك معايشة التطور العطري على بشرتك لأيام قبل اقتناء الزجاجة الكاملة.'
-                    : 'A curated coffret of five miniature vials nestled in an embossed linen box. Experience the full evolution on skin before committing to a full bottle.'}
+                    ? 'اختر أي أربعة من عطورنا بحجم 10 مل، في علبة بيضاء أو سوداء. وقت كافٍ لتعيش مع كل عطر قبل أن تختار الزجاجة الكاملة.'
+                    : 'Choose any four of our perfumes in 10ml, in a white or black box. Enough time to live with each one before you choose a full bottle.'}
                 </p>
                 <span className="exp-link label">
-                  {isAr ? 'استكشف مجموعات الاكتشاف' : 'Explore Discovery Sets'} <Arrow />
+                  {isAr ? 'كوّن مجموعتك' : 'Build your set'} <Arrow />
                 </span>
               </div>
             </Link>
@@ -309,7 +306,7 @@ export function TheExplorations() {
 
           {/* Panel B: Travel Sets */}
           <Reveal delay={120} className="exp-col">
-            <Link href="/shop/sets" className="exp-tile">
+            <Link href="/fragrance/travel-set" className="exp-tile">
               <div className="exp-media">
                 <Image
                   src="/images/travel-set.jpg"
@@ -319,23 +316,23 @@ export function TheExplorations() {
                   className="exp-img"
                 />
                 <span className="exp-tag label">
-                  {isAr ? '٣ عبوات × ١٠ مل' : '3 Flacons × 10ml'}
+                  {isAr ? '٣ عطور × ١٠ مل' : '3 × 10ml, your choice'}
                 </span>
               </div>
               <div className="exp-content">
                 <p className="label exp-kicker">
-                  {isAr ? 'المرسم العطري المحمول' : 'The Portable Atelier'}
+                  {isAr ? 'للحقيبة والسفر' : 'For your bag and travels'}
                 </p>
                 <h3 className="exp-h">
-                  {isAr ? 'مجموعات السفر' : 'The Travel Coffrets'}
+                  {isAr ? 'مجموعة السفر' : 'The Travel Set'}
                 </h3>
                 <p className="exp-p">
                   {isAr
-                    ? 'ثلاث عبوات سعة ١٠ مل مصحوبة بعبوة معدنية مدمجة وغطاء جلدي إيطالي أنيق، صُممت لترافقك في حلك وترحالك بأناقة وسهولة.'
-                    : 'Three 10ml flacons housed in a fluted pocket atomizer and stitched leather case. Thoughtfully proportioned for carry-on luggage and daily movement.'}
+                    ? 'اختر ثلاثة من عطورنا بحجم 10 مل. صغيرة بما يكفي للحقيبة وللسفر، ومناسبة لتجديد العطر خلال اليوم.'
+                    : 'Choose three of our perfumes in 10ml. Small enough for your bag and your carry-on, and right for a top-up during the day.'}
                 </p>
                 <span className="exp-link label">
-                  {isAr ? 'استكشف مجموعات السفر' : 'Explore Travel Sets'} <Arrow />
+                  {isAr ? 'كوّن مجموعة السفر' : 'Build your travel set'} <Arrow />
                 </span>
               </div>
             </Link>

@@ -115,7 +115,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
   // Same picks + same box = the same line (quantity goes up); anything different is a new line.
   const addSet = (product, picks, box, qty = 1) => {
     const b = product.builder || {};
-    const id = `${product.id}-set-${picks.map((p) => p.id).join('.')}-${box.key}`;
+    const id = `${product.id}-set-${picks.map((p) => p.id).join('.')}-${box ? box.key : 'none'}`;
     const size = `${picks.length} × ${b.pickSize || '10ml'}`;
     track('add_to_cart', { value: product.price * qty, items: [{ id, productId: product.id, name: product.name, price: product.price, qty }] });
     setItems((prev) => {
@@ -123,7 +123,7 @@ export default function Providers({ initialLang, settings = {}, children }) {
       if (found) return prev.map((i) => (i.id === id ? { ...i, qty: i.qty + qty } : i));
       return [...prev, {
         id, productId: product.id, slug: product.slug, qty, price: product.price, name: product.name, image: product.image, size,
-        picks: picks.map((p) => ({ id: p.id, name: p.name, name_ar: p.name_ar || '' })), box: { key: box.key, en: box.en, ar: box.ar },
+        picks: picks.map((p) => ({ id: p.id, name: p.name, name_ar: p.name_ar || '' })), box: box ? { key: box.key, en: box.en, ar: box.ar } : null,
       }];
     });
     setDrawer(true);

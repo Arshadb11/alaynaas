@@ -27,6 +27,11 @@ const nextConfig = {
     return [
       { source: '/fragrances', destination: '/shop', permanent: true },
       { source: '/fragrances/:category', destination: '/shop/:category', permanent: true },
+      { source: '/shop/sets', destination: '/shop/discovery-sets', permanent: true },
+      // Paused while the shop focuses on perfumes (2026-12). Remove these when the categories return.
+      { source: '/shop/:c(bakhoor|oud-maattar|concentrated-oils)', destination: '/shop/perfumes', permanent: false },
+      { source: '/fragrance/:p(bakhoor-al-emarat|mukhallat-taj|turkish-rose-sandal)', destination: '/shop/perfumes', permanent: false },
+      { source: '/fragrance/:p(oud-exclusive|royal-chypre)', destination: '/exclusive-creations', permanent: false },
     ];
   },
   async rewrites() {

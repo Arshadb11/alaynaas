@@ -32,7 +32,7 @@ export async function GET() {
   const lines = [
     `# ${name}`,
     '',
-    `> ${name} (also written ALAYNAAS) is a fragrance house from Dubai, United Arab Emirates. It makes eau de parfum, bakhoor, oud ma'attar, alcohol-free concentrated perfume oils and discovery sets, sold online at ${SITE_URL} with delivery across the UAE. The site is in English and Arabic (Arabic pages are under ${SITE_URL}/ar).`,
+    `> ${name} (also written ALAYNAAS) is a fragrance house from Dubai, United Arab Emirates. It makes eau de parfum (100ml and 10ml) and build-your-own discovery and travel sets, sold online at ${SITE_URL} with delivery across the UAE. The site is in English and Arabic (Arabic pages are under ${SITE_URL}/ar).`,
     '',
     '## Key facts',
     `- Based in: Dubai, United Arab Emirates. Ships within the UAE only.`,

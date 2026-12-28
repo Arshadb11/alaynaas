@@ -510,7 +510,7 @@ const XV = {
   en: {
     kicker: 'Limited editions',
     title: 'Exclusive',
-    lead: 'Rare compositions, made in small numbers.',
+    lead: 'Coming soon. Rare compositions, made in small numbers.',
     discover: 'Discover',
     introA: 'Not everything belongs to the collection.',
     introB: 'Some fragrances are made in small numbers, for the few who find them.',
@@ -521,12 +521,12 @@ const XV = {
     conKicker: 'By appointment', conH: 'Private appointments',
     conP: 'For personal advice, or to hear first of the next edition, speak with us.',
     wa: 'WhatsApp', contact: 'Contact',
-    empty: 'The first pieces are still being finished. They will be shown here first.',
+    empty: 'Coming soon. The first limited editions are still being finished. Message us on WhatsApp to hear about them first.',
   },
   ar: {
     kicker: 'إصدارات محدودة',
     title: 'حصري',
-    lead: 'تركيبات نادرة تُصنع بأعداد قليلة.',
+    lead: 'قريبًا. تركيبات نادرة تُصنع بأعداد قليلة.',
     discover: 'اكتشف',
     introA: 'ليس كل شيء ينتمي إلى المجموعة.',
     introB: 'بعض العطور تُصنع بأعداد قليلة، لقلّة يعثرون عليها.',
@@ -537,7 +537,7 @@ const XV = {
     conKicker: 'بموعد مسبق', conH: 'مواعيد خاصة',
     conP: 'للاستشارة الشخصية، أو لتكون أول من يعلم بالإصدار القادم، تواصل معنا.',
     wa: 'واتساب', contact: 'تواصل معنا',
-    empty: 'لا تزال القطع الأولى قيد الإنجاز، وستُعرض هنا أولاً.',
+    empty: 'قريبًا. الإصدارات المحدودة الأولى قيد الإنجاز. راسلنا على واتساب لتكون أول من يعرف بها.',
   },
 };
 
