@@ -1,6 +1,6 @@
-import { HomeView } from '@/components/StoreViews';
+import HomeV2 from '@/components/HomeV2';
 import { lean, leanProduct } from '@/lib/lean';
-import { getProducts, getCategories, getFragranceFamilies, getFeaturedReviews } from '@/lib/api';
+import { getProducts, getFeaturedReviews, getJournal } from '@/lib/api';
 import { buildMeta, siteSeo, getLang, ldJson, absUrl, SITE_URL } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/api';
 
@@ -9,10 +9,9 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const [products, categories, families, reviews] = await Promise.all([getProducts(), getCategories(), getFragranceFamilies(), getFeaturedReviews()]);
+  const [products, reviews, journal] = await Promise.all([getProducts(), getFeaturedReviews(), getJournal()]);
   // One trimmed list, so the showcase reuses the same objects (the page data then sends each product once)
   const leanAll = lean(products);
-  const showcaseProducts = leanAll.filter((p) => p.category === 'eau-de-parfum' || p.category === 'perfumes');
   const [settings, lang] = await Promise.all([getStoreSettings(), getLang()]);
   const site = await siteSeo(lang);
   const sameAs = ['social_instagram', 'social_facebook', 'social_tiktok', 'social_youtube', 'social_x', 'social_snapchat']
@@ -80,7 +79,8 @@ export default async function Home() {
   return (
     <>
       {ld.map((o, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(o) }} />)}
-      <HomeView products={showcaseProducts.length > 0 ? showcaseProducts : leanAll} allProducts={leanAll} categories={categories} families={families} reviews={reviews} />
+      {/* Previous homepage: HomeView in components/StoreViews.jsx (kept for rollback) */}
+      <HomeV2 products={leanAll} reviews={reviews} journal={journal} />
     </>
   );
 }
