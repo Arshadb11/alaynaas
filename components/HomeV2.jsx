@@ -113,6 +113,46 @@ function Collection({ perfumes, s }) {
     setEdge({ start: x < 8, end: x + el.clientWidth >= el.scrollWidth - 8 });
   };
   useEffect(() => { check(); }, [perfumes.length]);
+  // Slides on its own, one card every 4 seconds, back to the start at the end. It pauses while the
+  // shopper hovers, touches or drags it, when it is off screen, and for reduced-motion settings.
+  const paused = useRef(false);
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || perfumes.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.3 });
+    io.observe(el);
+    const t = setInterval(() => {
+      if (!visible || paused.current || document.hidden) return;
+      const card = el.querySelector('.hv-card');
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const x = Math.abs(el.scrollLeft);
+      if (x + el.clientWidth >= el.scrollWidth - 8) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: ((card?.offsetWidth || 280) + gap) * (ar ? -1 : 1), behavior: 'smooth' });
+    }, 4000);
+    return () => { clearInterval(t); io.disconnect(); };
+  }, [perfumes.length, ar]);
+  // Mouse drag on desktop (touch screens already swipe natively)
+  const drag = useRef(null);
+  const onDown = (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag.current = { x: e.clientX, left: rail.current.scrollLeft, moved: false };
+  };
+  const onMove = (e) => {
+    const d = drag.current; if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 6) return;
+    if (!d.moved) { d.moved = true; rail.current.classList.add('dragging'); }
+    rail.current.scrollLeft = d.left - dx;
+  };
+  const onUp = () => {
+    const d = drag.current; drag.current = null;
+    if (d?.moved) {
+      rail.current.classList.remove('dragging');
+      // a drag is not a click on the card underneath
+      rail.current.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
+    }
+  };
   if (!s.active || !perfumes.length) return null;
   const move = (dir) => {
     const el = rail.current; if (!el) return;
@@ -133,7 +173,13 @@ function Collection({ perfumes, s }) {
           </div>
         </Reveal>
       </div>
-      <div className="hv-rail" role="list" ref={rail} onScroll={check}>
+      <div
+        className="hv-rail" role="list" ref={rail} onScroll={check}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={(e) => { paused.current = false; onUp(e); }}
+        onPointerEnter={() => { paused.current = true; }} onTouchStart={() => { paused.current = true; }}
+        onFocus={() => { paused.current = true; }} onBlur={() => { paused.current = false; }}
+        onDragStart={(e) => e.preventDefault()}
+      >
         {perfumes.map((p) => <Card key={p.id} p={p} />)}
       </div>
       <div className="hv-wrap hv-shelf-foot">
