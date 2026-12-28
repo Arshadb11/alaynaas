@@ -37,8 +37,11 @@ const fam = (p, ar) => {
 const v10 = (p) => (p.variants || []).find((v) => /10\s*ml/i.test(v.key || v.label));
 const vBig = (p) => (p.variants || []).find((v) => !/10\s*ml/i.test(v.key || v.label));
 const name = (p, ar) => (ar && p.name_ar && /[؀-ۿ]/.test(p.name_ar) ? p.name_ar : p.name);
-/** The 10ml bottle photo (gallery file named "...10ml..."), shown when the card is hovered */
-const photo10 = (p) => (p.gallery || []).find((u) => u !== p.image && /10\s*-?ml/i.test(decodeURIComponent(String(u))));
+/** Hover photo: the 10ml bottle (gallery file named "...10ml...") when uploaded, else the next gallery photo */
+const photo10 = (p) => {
+  const g = (p.gallery || []).filter((u) => u && u !== p.image);
+  return g.find((u) => /10\s*-?ml/i.test(decodeURIComponent(String(u)))) || g[0];
+};
 
 function TrustLine({ reviews }) {
   const { lang, settings } = useApp();
