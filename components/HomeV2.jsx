@@ -32,7 +32,7 @@ const tx = (o, field, ar) => (ar && o?.[`${field}_ar`]) || o?.[`${field}_en`] ||
 const fam = (p, ar) => {
   const f = p.fragrance_family;
   const s = typeof f === 'object' && f ? (ar ? f.ar || f.en : f.en) : String(f || '');
-  return s.split(' · ').slice(0, 2).join(' · ');
+  return s.split(' · ').slice(0, 2).join(' | ');
 };
 const v10 = (p) => (p.variants || []).find((v) => /10\s*ml/i.test(v.key || v.label));
 const vBig = (p) => (p.variants || []).find((v) => !/10\s*ml/i.test(v.key || v.label));
@@ -66,7 +66,10 @@ function Card({ p }) {
   const big = vBig(p); const small = v10(p);
   const buy = [big, small].find((v) => v && variantOpen(v));
   const alt = photo10(p);
-  const notes = [...(p.notes?.top || []).slice(0, 2), ...(p.notes?.base || []).slice(0, 1)];
+  // Two opening notes and one base note, with their small photos when the note has one
+  const ni = p.note_items || {};
+  const notes = (ni.top || ni.base ? [...(ni.top || []).slice(0, 2), ...(ni.base || []).slice(0, 1)]
+    : [...(p.notes?.top || []).slice(0, 2), ...(p.notes?.base || []).slice(0, 1)].map((n) => ({ name: n })));
   return (
     <div className="hv-card" role="listitem">
       <Link href={`/fragrance/${p.slug}`} className="hv-card-link">
@@ -76,10 +79,19 @@ function Card({ p }) {
         </span>
         <span className="hv-fam">{fam(p, ar)}</span>
         <strong className="hv-card-name">{name(p, ar)}</strong>
-        {notes.length > 0 && <span className="hv-notes">{notes.join(' · ')}</span>}
+        {notes.length > 0 && (
+          <span className="hv-notes">
+            {notes.map((n) => (
+              <span key={n.name} className="hv-note">
+                {n.image && <Image src={n.image} alt="" width={22} height={22} sizes="44px" />}
+                {(ar && n.name_ar) || n.name}
+              </span>
+            ))}
+          </span>
+        )}
         <span className="hv-price">
           {big && variantOpen(big) ? `${big.label} ${money(big.price)}` : null}
-          {big && variantOpen(big) && small ? ' · ' : null}
+          {big && variantOpen(big) && small ? <span className="hv-sep" aria-hidden="true"> | </span> : null}
           {small ? `${small.label} ${money(small.price)}` : (!big ? money(p.price) : null)}
         </span>
       </Link>

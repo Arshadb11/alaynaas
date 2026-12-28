@@ -16,7 +16,7 @@ export default async function Home() {
   const details = await Promise.all(leanAll.filter((p) => p.category === 'perfumes').map((p) => getProduct(p.slug).catch(() => null)));
   for (const d of details.filter(Boolean)) {
     const item = leanAll.find((x) => x.slug === d.slug);
-    if (item) Object.assign(item, { notes: d.notes, fragrance_family: d.fragrance_family, gallery: d.gallery, short_description_ar: d.short_description_ar });
+    if (item) Object.assign(item, { notes: d.notes, note_items: d.note_items, fragrance_family: d.fragrance_family, gallery: d.gallery, short_description_ar: d.short_description_ar });
   }
   const [settings, lang] = await Promise.all([getStoreSettings(), getLang()]);
   const site = await siteSeo(lang);
