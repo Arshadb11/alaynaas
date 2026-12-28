@@ -11811,3 +11811,9 @@ html[dir=rtl] .sb-slot-name, html[dir=rtl] .sb-boxes button { letter-spacing: 0;
 @media (max-width: 520px) { .sb-list { grid-template-columns: 1fr; max-height: 300px; } }
 /* a set's contents in the bag, cart and checkout */
 .mini-set, .ck-set { display: block; font-size: .74rem; line-height: 1.45; color: var(--muted); margin-top: 2px; }
+
+/* House cards: fewer than four fill the row instead of leaving empty space */
+.hm-grid[data-n="2"] { grid-template-columns: repeat(2, 1fr); }
+.hm-grid[data-n="3"] { grid-template-columns: repeat(3, 1fr); }
+.hm-grid[data-n="2"] .hm-media { aspect-ratio: 16 / 10; }
+@media (max-width: 600px) { .hm-grid[data-n] { grid-template-columns: 1fr; } }

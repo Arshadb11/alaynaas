@@ -144,7 +144,7 @@ export function HouseMediums({ categories = [] }) {
           </Reveal>
         </header>
 
-        <div className="hm-grid">
+        <div className="hm-grid" data-n={Math.min(4, cards.length)}>
           {cards.map((m, i) => (
             <Reveal key={m.key} delay={i * 80} className="hm-card-wrap">
               <Link href={m.href} className="hm-card">
