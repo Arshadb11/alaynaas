@@ -288,7 +288,12 @@ function SignUp({ s }) {
 export default function HomeV2({ products = [], reviews = null, journal = [] }) {
   useTone('light');
   const { lang, settings } = useApp();
-  const perfumes = useMemo(() => products.filter((p) => p.category === 'perfumes'), [products]);
+  // Full bottles lead the carousel; perfumes sold only in 10ml for now follow (stable order otherwise)
+  const perfumes = useMemo(() => {
+    const list = products.filter((p) => p.category === 'perfumes');
+    const full = (p) => { const v = vBig(p); return v && variantOpen(v) ? 0 : 1; };
+    return list.map((p, i) => [p, i]).sort((a, b) => full(a[0]) - full(b[0]) || a[1] - b[1]).map(([p]) => p);
+  }, [products]);
   const hs = useMemo(() => homeSections(settings?.home_sections), [settings?.home_sections]);
   const bands = hs.bands.filter((b) => b && b.active !== false && (b.title_en || b.title_ar));
   return (
