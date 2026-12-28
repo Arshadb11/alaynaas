@@ -66,10 +66,10 @@ function Card({ p }) {
   const big = vBig(p); const small = v10(p);
   const buy = [big, small].find((v) => v && variantOpen(v));
   const alt = photo10(p);
-  // Two opening notes and one base note, with their small photos when the note has one
+  // The first opening note and the first base note, with their small photos when the note has one
   const ni = p.note_items || {};
-  const notes = (ni.top || ni.base ? [...(ni.top || []).slice(0, 2), ...(ni.base || []).slice(0, 1)]
-    : [...(p.notes?.top || []).slice(0, 2), ...(p.notes?.base || []).slice(0, 1)].map((n) => ({ name: n })));
+  const notes = (ni.top || ni.base ? [...(ni.top || []).slice(0, 1), ...(ni.base || []).slice(0, 1)]
+    : [...(p.notes?.top || []).slice(0, 1), ...(p.notes?.base || []).slice(0, 1)].map((n) => ({ name: n })));
   return (
     <div className="hv-card" role="listitem">
       <Link href={`/fragrance/${p.slug}`} className="hv-card-link">
